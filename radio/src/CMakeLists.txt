@@ -1,11 +1,13 @@
 include(CMakeForceCompiler)
 include(Bitmaps)
 
-set(PCB_TYPES X9LITE X9LITES X7 XLITE XLITES X9D X9D+ X9E X10 X12S PL18 T15PRO T15H7 T18H7 ST16 PA01 TX15 GX15 TX16SMK3 T22 V12 H17 V15 TANGO2)
-set(RADIO_LANGUAGES CN CZ DA DE EN ES FI FR HE HU IT JP KO NL PL PT RU SE SK TW UA)
+set(PCB_TYPES X9LITE X9LITES X7 XLITE XLITES X9D X9D+ X9E X10 X12S PL18 T15PRO T15H7 T18H7 ST16 PA01 TX15 GX15 GX10 TX16SMK3 T22 V12 H17 V15)
+set(RADIO_LANGUAGES CN CZ DA DE EN ES FI FR HE IT JP KO NL PL PT RU SE SK TW UA)
 set(TTS_LANGUAGES CN CZ DA DE EN ES FI FR HE HU IT JP KO NL PL PT RU SE SK TW UA)
 
 set(PCB "X9D+" CACHE STRING "Radio type, one of: ${PCB_TYPES}")
+# TBS Tango 2 port: on its own line so that upstream edits of the PCB_TYPES line do not conflict with it
+list(APPEND PCB_TYPES TANGO2)
 set_property(CACHE PCB PROPERTY STRINGS ${PCB_TYPES})
 set(TRANSLATIONS "EN" CACHE STRING "Radio language, one of: ${RADIO_LANGUAGES}")
 set_property(CACHE TRANSLATIONS PROPERTY STRINGS ${RADIO_LANGUAGES})
@@ -112,6 +114,8 @@ elseif(PCB STREQUAL H17)
   include(targets/h17/CMakeLists.txt)
 elseif(PCB STREQUAL T22)
   include(targets/t22/CMakeLists.txt)
+elseif(PCB STREQUAL GX10)
+  include(targets/gx10/CMakeLists.txt)
 elseif(PCB STREQUAL STM32H7S78_DK)
   include(targets/stm32h7s78-dk/CMakeLists.txt)
 elseif(PCB STREQUAL TANGO2)
@@ -201,6 +205,10 @@ include_directories(targets/${TARGET_DIR} ${THIRDPARTY_DIR})
 
 if(NATIVE_BUILD)
   include_directories(targets/simu)
+endif()
+
+if(NOT TRANSLATIONS IN_LIST RADIO_LANGUAGES)
+  message(FATAL_ERROR "Unknown TRANSLATIONS '${TRANSLATIONS}', must be one of: ${RADIO_LANGUAGES}")
 endif()
 
 foreach(LANGUAGE ${RADIO_LANGUAGES})
