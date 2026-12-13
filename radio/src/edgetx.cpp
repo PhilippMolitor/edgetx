@@ -163,6 +163,8 @@ void checkValidMCU(void)
   #define TARGET_IDCODE   0x463
 #elif defined(STM32H750xx) || defined(STM32H747xx) || defined(STM32H743xx)
   #define TARGET_IDCODE   0x450
+#elif defined(STM32H5)
+  #define TARGET_IDCODE   0x484   // STM32H562/H563/H573
 #elif defined(STM32H7RS)
   #define TARGET_IDCODE   0x485
 #else
@@ -185,8 +187,8 @@ void checkValidMCU(void)
 
 void per10ms()
 {
-  DEBUG_TIMER_START(debugTimerPer10ms);
-  DEBUG_TIMER_SAMPLE(debugTimerPer10msPeriod);
+  PERF_START(TIMER_10MS);
+  PERF_MARK(TIMER_10MS_PERIOD);
 
   g_tmr10ms++;
 
@@ -265,7 +267,7 @@ void per10ms()
 
   heartbeat |= HEART_TIMER_10MS;
 
-  DEBUG_TIMER_STOP(debugTimerPer10ms);
+  PERF_STOP(TIMER_10MS);
 }
 
 FlightModeData *flightModeAddress(uint8_t idx)
@@ -749,6 +751,17 @@ void checkStatusLed()
 #if defined(STATUS_LED_PWM)
   ledSetBrightness(requiredStatusLedBright);
 #endif
+}
+
+void statusLedInvalidate()
+{
+  // the LED was turned off behind our back (e.g. RGB strip cleared):
+  // force the next checkStatusLed() to rewrite it
+  _statusLedColor = STATUS_LED_COLOR_DEFAULT;
+
+  // checkStatusLed() leaves the boot colour alone, so restore it here
+  // (the boot model load clears the strip)
+  if (_statusLedPhase == STATUS_LED_PHASE_BOOT) ledBoot();
 }
 
 void statusLedSetPhase(uint8_t phase)
@@ -1272,6 +1285,7 @@ void flightReset(uint8_t check)
   telemetryReset();
 
   s_mixer_first_run_done = false;
+  mixerPrimeNextRun();
 
   START_SILENCE_PERIOD();
 

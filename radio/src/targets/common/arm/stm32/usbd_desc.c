@@ -69,7 +69,7 @@
 
 #define USBD_LANGID_STRING                  0x409
 #define USBD_MANUFACTURER_STRING            "OpenTX"
-#if defined(FIRMWARE_QSPI)
+#if defined(FIRMWARE_QSPI) || defined(BOOTLOADER_DFU)
 #define USB_SIZ_STRING_SERIAL               0x1A
 #else
 #define USBD_SERIALNUMBER_FS_STRING         "00000000001B"
@@ -107,7 +107,7 @@
 #define USBD_CDC_CONFIGURATION_FS_STRING    "VSP Config"
 #define USBD_CDC_INTERFACE_FS_STRING        "VSP Interface"
 
-#if defined(FIRMWARE_QSPI)
+#if defined(FIRMWARE_QSPI) || defined(BOOTLOADER_DFU)
 #define USBD_DFU_VID                        USBD_VID_STM
 #define USBD_DFU_PID                        0xDF11
 #define USBD_DFU_PRODUCT_STRING             USB_NAME " DFU"
@@ -144,7 +144,7 @@
   * @brief Private functions declaration.
   * @{
   */
-#if defined(FIRMWARE_QSPI)
+#if defined(FIRMWARE_QSPI) || defined(BOOTLOADER_DFU)
 static void Get_SerialNum(void);
 static void IntToUnicode(uint32_t value, uint8_t * pbuf, uint8_t len);
 #endif
@@ -275,7 +275,7 @@ __ALIGN_BEGIN uint8_t USBD_LangIDDesc[USB_LEN_LANGID_STR_DESC] __ALIGN_END =
 /* Internal string descriptor. */
 __ALIGN_BEGIN uint8_t USBD_StrDesc[USBD_MAX_STR_DESC_SIZ] __ALIGN_END;
 
-#if defined(FIRMWARE_QSPI)
+#if defined(FIRMWARE_QSPI) || defined(BOOTLOADER_DFU)
 #if defined ( __ICCARM__ )      /* !< IAR Compiler */
   #pragma data_alignment=4
 #endif
@@ -305,6 +305,9 @@ uint8_t * USBD_FS_DeviceDescriptor(USBD_SpeedTypeDef speed, uint16_t *length)
   UNUSED(speed);
 
   int vid, pid;
+  // 0x00: class defined per interface (HID, MSC, DFU)
+  uint8_t device_class = 0x00;
+  uint8_t device_subclass = 0x00;
 
   /* version has to be bcd coded */
   uint8_t version_minor = ((VERSION_MINOR / 10) << 4) | (VERSION_MINOR % 10);
@@ -319,6 +322,12 @@ uint8_t * USBD_FS_DeviceDescriptor(USBD_SpeedTypeDef speed, uint16_t *length)
     case USB_SERIAL_MODE:
       vid = USBD_CDC_VID;
       pid = USBD_CDC_PID;
+      // CDC / ACM at device level: Windows 10+ inbox usbser.inf matches
+      // USB\Class_02&SubClass_02, so it binds to the whole device instead
+      // of usbccgp splitting the CDC interfaces apart (usbser then fails
+      // on MI_00 with Code 10).
+      device_class = 0x02;
+      device_subclass = 0x02;
       break;
 
     case USB_MASS_STORAGE_MODE:
@@ -331,7 +340,7 @@ uint8_t * USBD_FS_DeviceDescriptor(USBD_SpeedTypeDef speed, uint16_t *length)
       pid = USBD_AGENT_PID;
       break;
 #endif
-#if defined(FIRMWARE_QSPI)
+#if defined(FIRMWARE_QSPI) || defined(BOOTLOADER_DFU)
     case USB_DFU_MODE:
       vid = USBD_DFU_VID;
       pid = USBD_DFU_PID;
@@ -352,8 +361,8 @@ uint8_t * USBD_FS_DeviceDescriptor(USBD_SpeedTypeDef speed, uint16_t *length)
       USB_DESC_TYPE_DEVICE,       /*bDescriptorType*/
       0x00,                       /*bcdUSB USB specification release number in binary-coded decimal*/
       0x02,
-      0x00,                       /*bDeviceClass*/
-      0x00,                       /*bDeviceSubClass*/
+      device_class,               /*bDeviceClass*/
+      device_subclass,            /*bDeviceSubClass*/
       0x00,                       /*bDeviceProtocol*/
       USB_MAX_EP0_SIZE,           /*bMaxPacketSize*/
       LOBYTE(vid),                /*idVendor*/
@@ -410,7 +419,7 @@ uint8_t * USBD_FS_ProductStrDescriptor(USBD_SpeedTypeDef speed, uint16_t *length
       USBD_GetString ((uint8_t*)USBD_AGENT_PRODUCT_FS_STRING, USBD_StrDesc, length);
       break;
 #endif
-#if defined(FIRMWARE_QSPI)
+#if defined(FIRMWARE_QSPI) || defined(BOOTLOADER_DFU)
     case USB_DFU_MODE:
       USBD_GetString ((uint8_t*)USBD_DFU_PRODUCT_STRING, USBD_StrDesc, length);
       break;
@@ -440,7 +449,7 @@ uint8_t * USBD_FS_ManufacturerStrDescriptor(USBD_SpeedTypeDef speed, uint16_t *l
   */
 uint8_t * USBD_FS_SerialStrDescriptor(USBD_SpeedTypeDef speed, uint16_t *length)
 {
-#if defined(FIRMWARE_QSPI)
+#if defined(FIRMWARE_QSPI) || defined(BOOTLOADER_DFU)
   *length = USB_SIZ_STRING_SERIAL;
 
   /* Update the serial number string descriptor with the data from the unique
@@ -477,7 +486,7 @@ uint8_t * USBD_FS_ConfigStrDescriptor(USBD_SpeedTypeDef speed, uint16_t *length)
       USBD_GetString ((uint8_t*)USBD_AGENT_CONFIGURATION_FS_STRING, USBD_StrDesc, length);
       break;
 #endif
-#if defined(FIRMWARE_QSPI)
+#if defined(FIRMWARE_QSPI) || defined(BOOTLOADER_DFU)
     case USB_DFU_MODE:
       USBD_GetString ((uint8_t*)USBD_DFU_CONFIGURATION_STRING, USBD_StrDesc, length);
       break;
@@ -509,7 +518,7 @@ uint8_t * USBD_FS_InterfaceStrDescriptor(USBD_SpeedTypeDef speed, uint16_t *leng
       USBD_GetString ((uint8_t*)USBD_AGENT_INTERFACE_FS_STRING, USBD_StrDesc, length);
       break;
 #endif
-#if defined(FIRMWARE_QSPI)
+#if defined(FIRMWARE_QSPI) || defined(BOOTLOADER_DFU)
     case USB_DFU_MODE:
       USBD_GetString ((uint8_t*)USBD_DFU_INTERFACE_STRING, USBD_StrDesc, length);
       break;
@@ -533,7 +542,7 @@ uint8_t * USBD_FS_USR_BOSDescriptor(USBD_SpeedTypeDef speed, uint16_t *length)
 }
 #endif /* (USBD_LPM_ENABLED == 1) */
 
-#if defined(FIRMWARE_QSPI)
+#if defined(FIRMWARE_QSPI) || defined(BOOTLOADER_DFU)
 /**
   * @brief  Create the serial number string descriptor
   * @param  None

@@ -81,6 +81,7 @@ void ledRed();
 void ledGreen();
 void ledBlue();
 void ledOff();
+void ledBoot();
 void tango2LedApply();
 #if defined(TANGO2_LOG)
 void tango2LedLogRegs(const char* when);   // log what the LED hold looks like in the registers

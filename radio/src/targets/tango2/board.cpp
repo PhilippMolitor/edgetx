@@ -489,6 +489,8 @@ void ledRed()   { tango2StatusColour(25, 0, 0); }
 void ledGreen() { tango2StatusColour(0, 25, 0); }
 void ledBlue()  { tango2StatusColour(0, 0, 25); }
 void ledOff()   { tango2StatusColour(0, 0, 0); }
+// The boot colour is the blob's own: nothing to remember (the generic weak one would store "off")
+void ledBoot()  {}
 
 #if defined(TANGO2_LOG)
 // What the blob could have undone after a hold (a yellow LED seen once after a cold start although the log said

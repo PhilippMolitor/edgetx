@@ -280,8 +280,11 @@ extern uint32_t availableMemory();
 
 
 void evalFlightModeMixes(uint8_t mode, uint8_t tick10ms);
-void evalMixes(uint8_t tick10ms);
-void doMixerCalculations();
+// returns false while priming: no outputs computed, nothing to send
+bool evalMixes(uint8_t tick10ms);
+// the next evalMixes() calls settle the flight mode before producing outputs
+void mixerPrimeNextRun();
+bool doMixerCalculations();
 void doMixerPeriodicUpdates();
 
 void checkTrims();
@@ -352,6 +355,7 @@ void calcStatusLedBright(int16_t source);
 #if defined(STATUS_LED_COLORS)
 void checkStatusLed();
 void statusLedSetPhase(uint8_t phase);
+void statusLedInvalidate();
 uint8_t statusLedPhaseColor(uint8_t phase);
 bool statusLedColorAvailable(int color);
 #endif
@@ -725,16 +729,13 @@ union ReusableBuffer
   };
 #endif
 
-  struct {
 #if !defined(COLORLCD)
+  struct {
     scriptInfo script[NUM_BODY_LINES];
     uint8_t oldOffset;
     uint8_t linesCount;
-#endif
-#if defined(PXX2)
-    ModuleInformation modules[NUM_MODULES];
-#endif
   } radioTools;
+#endif
 
   struct {
     uint8_t bars[LCD_W];
@@ -761,14 +762,6 @@ union ReusableBuffer
     uint8_t buttonAction;
   } ghostMenu;
 #endif
-
-  struct {
-    uint32_t freq;
-    int16_t power;
-    int16_t peak;
-    uint8_t attn;
-    uint8_t dirty;
-  } powerMeter;
 
   struct {
     uint8_t maxNameLen;
