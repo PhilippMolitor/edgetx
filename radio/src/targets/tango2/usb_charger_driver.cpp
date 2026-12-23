@@ -28,9 +28,15 @@
 void usbChargerInit()
 {
   gpio_init(USB_CHARGER_GPIO, GPIO_IN_PU, GPIO_PIN_SPEED_LOW);
+  gpio_init(CHARGER_FAULT_GPIO, GPIO_IN_PU, GPIO_PIN_SPEED_LOW);
 }
 
 bool usbChargerLed()
 {
   return (!gpio_read(USB_CHARGER_GPIO) && usbPlugged());
+}
+
+bool usbChargerFault()
+{
+  return (!gpio_read(CHARGER_FAULT_GPIO) && usbPlugged());
 }

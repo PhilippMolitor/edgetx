@@ -3,7 +3,7 @@ name: Build TBS Tango 2 firmware
 on:
   push:
     branches:
-      - 'work/project-thread-3rwtqm'
+      - 'work/project-thread-*'
     paths:
       - 'radio/**'
       - 'cmake/**'
@@ -32,17 +32,21 @@ jobs:
           persist-credentials: false
 
       - name: Build
+        shell: bash
         env:
           CMAKE_BUILD_PARALLEL_LEVEL: 4
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          cmake -S . -B build -G Ninja \
+          cmake -S . -B build \
             -DCMAKE_TOOLCHAIN_FILE=cmake/toolchain/arm-none-eabi.cmake \
             -DPCB=TANGO2 -DTRANSLATIONS=EN
+          arm-none-eabi-gcc --version | head -1
           cmake --build build --target firmware
           mkdir out
           cp build/arm-none-eabi/firmware.bin "out/tango2-${GITHUB_SHA::8}.bin"
-          cp build/arm-none-eabi/firmware.elf build/arm-none-eabi/firmware.map out/
+          cp build/arm-none-eabi/firmware.elf out/
+          # make writes the map file next to the makefile that links
+          find build/arm-none-eabi -name firmware.map -exec cp {} out/ \;
           cp LICENSE tango2/NOTICE tango2/README.md out/
 
       - name: Upload

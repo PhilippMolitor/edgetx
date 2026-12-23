@@ -218,8 +218,12 @@ extern "C" void _tango2_extmodule_tim8_update_isr(void);
 
 extern "C" void TIM8_UP_TIM13_IRQHandler(void)
 {
-  // TIM8: external module — checks TIM8->SR.UIF internally, safe to call unconditionally.
-  _tango2_extmodule_tim8_update_isr();
+  // TIM8: external module. Its handler stops the pulse train as soon as it sees UIF, and UIF is set by
+  // every period of a running train (the driver only enables the update interrupt after the last pulse).
+  // Called for a TIM13 interrupt it would cut the frame being sent to the external module, so it only
+  // runs when TIM8 itself asked for the interrupt. (TIM8 reads as 0 while its clock is off.)
+  if ((TIM8->DIER & TIM_DIER_UIE) && (TIM8->SR & TIM_SR_UIF))
+    _tango2_extmodule_tim8_update_isr();
 
   // TIM13: crossfire notification timer
   if (TIM13->SR & TIM_SR_UIF) {
@@ -258,12 +262,19 @@ bool crossfireIsPresent(void)
 // ---------------------------------------------------------------------------
 void crossfireTaskStart(void)
 {
+  // Initialise shared memory block. Also without a blob: the sticks are read from here, and the RAM
+  // is random at power-on (zero = sticks centred, so the throttle warning stops the start-up).
+  memset((void *)SHARED_MEMORY_ADDRESS, 0, sizeof(CrossfireSharedData));
+
   if (!crossfireIsPresent())
     return;
 
-  // Initialise shared memory block.
-  memset((void *)SHARED_MEMORY_ADDRESS, 0, sizeof(CrossfireSharedData));
   crossfireSharedData.rtosApiVersion = RTOS_API_VERSION;
+  // No RF until EdgeTX starts the internal module (pulsesStart() -> INTERNAL_MODULE_ON()), as on every
+  // other radio: the blob starts seconds before the mixer does, and until then channels[] is all zero
+  // (every channel at centre, the throttle too) while the startup checks may wait for the pilot.
+  // Models without the internal Crossfire never switch it on.
+  setCrsfFlag(CRSF_FLAG_RF_OFF);
 
   // Build trampoline table.
   memset(_trampoline, 0, sizeof(_trampoline));

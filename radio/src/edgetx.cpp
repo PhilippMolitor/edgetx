@@ -809,8 +809,9 @@ void checkBacklight()
 void resetBacklightTimeout()
 {
   uint16_t autoOff = g_eeGeneral.lightAutoOff;
-#if defined(COLORLCD)
+#if defined(COLORLCD) || defined(RADIO_TANGO2)
   // prevent the timeout from being 0 seconds on color lcd radios
+  // (and on the Tango 2, where "off" is a black screen)
   autoOff = std::max<uint16_t>(1, autoOff);
 #endif
   lightOffCounter = (autoOff*250) << 1;
@@ -1895,6 +1896,14 @@ void edgeTxInit()
 #endif
 
   LED_ERROR_END();
+
+#if defined(RADIO_TANGO2) && !defined(SIMU) && !defined(BOOT)
+  // Emergency restart (watchdog): the startup checks, which wait for the sticks, were skipped. Do not
+  // send channels before the blob delivers stick values, they would all be centred, also the throttle:
+  // the receiver stays in failsafe a little longer. Returns at once after a normal start.
+  crossfireSdSetReady();
+  crossfireWaitReady(300);
+#endif
 
   pulsesStart();
   WDG_ENABLE(WDG_DURATION);

@@ -1050,6 +1050,12 @@ bool isInternalModuleAvailable(int moduleType)
 bool isExternalModuleAvailable(int moduleType)
 {
 
+#if defined(RADIO_TANGO2)
+  // no module bay on the first mainboard (V1), see pulsesEnableModule()
+  if (IS_PCBREV_01())
+    return moduleType == MODULE_TYPE_NONE;
+#endif
+
 #if defined(MUTUALLY_EXCLUSIVE_MODULES)
   if (!isModuleNone(INTERNAL_MODULE))
     return false;
