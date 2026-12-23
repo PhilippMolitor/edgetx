@@ -604,7 +604,13 @@ void menuRadioSetup(event_t event)
         break;
 
       case ITEM_RADIO_SETUP_BACKLIGHT_MODE:
-        g_eeGeneral.backlightMode = editChoice(LCD_W-2, y, STR_MODE, STR_VBLMODE, g_eeGeneral.backlightMode, e_backlight_mode_off, e_backlight_mode_on, attr|RIGHT, event, INDENT_WIDTH);
+#if defined(RADIO_TANGO2)
+        // no OFF: it would switch the display itself off for good
+        #define BACKLIGHT_MODE_MIN e_backlight_mode_keys
+#else
+        #define BACKLIGHT_MODE_MIN e_backlight_mode_off
+#endif
+        g_eeGeneral.backlightMode = editChoice(LCD_W-2, y, STR_MODE, STR_VBLMODE + BACKLIGHT_MODE_MIN, g_eeGeneral.backlightMode, BACKLIGHT_MODE_MIN, e_backlight_mode_on, attr|RIGHT, event, INDENT_WIDTH);
         break;
 
       case ITEM_RADIO_SETUP_FLASH_BEEP:
