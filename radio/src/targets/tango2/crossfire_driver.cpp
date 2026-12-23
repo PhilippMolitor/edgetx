@@ -218,8 +218,12 @@ extern "C" void _tango2_extmodule_tim8_update_isr(void);
 
 extern "C" void TIM8_UP_TIM13_IRQHandler(void)
 {
-  // TIM8: external module — checks TIM8->SR.UIF internally, safe to call unconditionally.
-  _tango2_extmodule_tim8_update_isr();
+  // TIM8: external module. Its handler stops the pulse train as soon as it sees UIF, and UIF is set by
+  // every period of a running train (the driver only enables the update interrupt after the last pulse).
+  // Called for a TIM13 interrupt it would cut the frame being sent to the external module, so it only
+  // runs when TIM8 itself asked for the interrupt. (TIM8 reads as 0 while its clock is off.)
+  if ((TIM8->DIER & TIM_DIER_UIE) && (TIM8->SR & TIM_SR_UIF))
+    _tango2_extmodule_tim8_update_isr();
 
   // TIM13: crossfire notification timer
   if (TIM13->SR & TIM_SR_UIF) {
