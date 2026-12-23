@@ -144,10 +144,6 @@ void pwrResetHandler();
 #define BATTERY_MAX                     42   // 4.2V
 #define BATTERY_TYPE_FIXED
 
-// Voltage divider: V_adc = V_batt * 2/3 (from FreedomTX BATT_SCALE comment).
-// BATTERY_DIVIDER derived from: voltage_100mV = 1000*adc_filtered/BATTERY_DIVIDER
-// with adc_filtered = adc_raw/2, Vref=3.07V, pd=2/3 → BATTERY_DIVIDER ≈ 44500.
-// Calibrate via EdgeTX menu → Radio Setup → Battery Calibration.
 // Board revision, from the HW_ID the TBS bootloader leaves in backup SRAM (BKREG_HW_ID_RADIO, low byte).
 enum {
   PCBREV_Tango2_Unknown = 0,
@@ -159,9 +155,11 @@ enum {
 #define IS_PCBREV_02()                  (hardwareOptions.pcbrev == PCBREV_Tango2_V2)
 #define IS_PCBREV_03()                  (hardwareOptions.pcbrev == PCBREV_Tango2_V3)
 
-// FreedomTX BATT_SCALE 4.446 (V1) and BATT_SCALE2 4.162 (V2/V3), times 1000. (TBS's EdgeTX fork uses
-// 4326 for V2/V3 instead of 4.162.) An unknown revision keeps the V1 value.
-#define BATTERY_DIVIDER                 ((IS_PCBREV_02() || IS_PCBREV_03()) ? 4162 : 4446)
+// Voltage in 10 mV = 1000 * adc / BATTERY_DIVIDER, with adc = 12-bit reading / 2 (Vref 3.07 V, divider 2/3).
+// FreedomTX BATT_SCALE 4.446 (V1) and BATT_SCALE2 4.162 (every other revision, also an unknown one),
+// times 1000. (TBS's EdgeTX fork uses 4326 for V2/V3 instead of 4162.)
+// Fine tuning: Radio Setup > Hardware > battery calibration.
+#define BATTERY_DIVIDER                 (IS_PCBREV_01() ? 4446 : 4162)
 #define VOLTAGE_DROP                    0
 
 // Backlight
@@ -230,6 +228,7 @@ void hapticOff();
 #if defined(USB_CHARGER)
 void usbChargerInit();
 bool usbChargerLed();
+bool usbChargerFault();
 #endif
 
 // FIFO sizes
