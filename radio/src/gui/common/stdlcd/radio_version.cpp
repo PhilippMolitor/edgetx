@@ -32,6 +32,10 @@
 
 #include "fw_version.h"
 
+#if defined(RADIO_TANGO2) && !defined(SIMU)
+  #include "targets/tango2/flash_backup.h"
+#endif
+
 #define MENU_BODY_TOP    (FH + 1)
 #define MENU_BODY_BOTTOM (LCD_H)
 
@@ -261,8 +265,29 @@ enum MenuRadioVersionItems
 #if defined(PXX2) || defined(CROSSFIRE)
   ITEM_RADIO_MODULES_VERSION,
 #endif
+#if defined(RADIO_TANGO2) && !defined(SIMU)
+  ITEM_RADIO_FLASH_BACKUP,
+#endif
   ITEM_RADIO_VERSION_COUNT
 };
+
+#if defined(RADIO_TANGO2) && !defined(SIMU)
+// Tango 2 only, not in the translations on purpose. Reads the flash, never writes it.
+static void runFlashBackup()
+{
+  static char title[24];   // the popup keeps the pointers
+  static Tango2FlashBackup backup;
+
+  const char * error = tango2BackupFlash(backup, drawProgressScreen);
+  if (error) {
+    POPUP_WARNING("Backup failed", error);
+  }
+  else {
+    snprintf(title, sizeof(title), "Backup OK, RDP %u", backup.rdpLevel);
+    POPUP_WARNING(title, backup.name);
+  }
+}
+#endif
 
 void menuRadioVersion(event_t event)
 {
@@ -297,6 +322,14 @@ void menuRadioVersion(event_t event)
   if (menuVerticalPosition == ITEM_RADIO_MODULES_VERSION && event == EVT_KEY_BREAK(KEY_ENTER)) {
     s_editMode = EDIT_SELECT_FIELD;
     pushMenu(menuRadioModulesVersion);
+  }
+#endif
+
+#if defined(RADIO_TANGO2) && !defined(SIMU)
+  lcdDrawText(INDENT_WIDTH, y, "Save flash to SD", menuVerticalPosition == ITEM_RADIO_FLASH_BACKUP ? INVERS : 0);
+  y += FH;
+  if (menuVerticalPosition == ITEM_RADIO_FLASH_BACKUP && event == EVT_KEY_BREAK(KEY_ENTER)) {
+    runFlashBackup();
   }
 #endif
 }

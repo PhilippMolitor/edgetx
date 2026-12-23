@@ -64,6 +64,7 @@ radio/src/targets/tango2/
 ├── agent_usb.h/.cpp         # USB «TBS Agent» mode: bridge between TBS Agent (WebHID) and the blob
 ├── usbd_hid_agent.h/.c      # vendor HID class 04D8:F94C used by the Agent mode
 ├── tango2_log.h/.cpp        # optional event log (-DTANGO2_LOG=ON), one file per boot
+├── flash_backup.h/.cpp      # read-only backup of the whole internal flash to the SD card
 ├── usb_charger_driver.cpp
 └── usb_descriptor.h
 
@@ -113,6 +114,22 @@ cmake --build build/tango2/arm-none-eabi --target firmware
 the flasher on the website; it writes only the app area `0x0800C000-0x080BFFFF`. Recovery: the original firmware
 can be restored with TBS Agent. Never EdgeTX's `flash*` targets, never raw `firmware.bin` via DFU, never
 `bootloader.bin`.
+
+### Backing up the flash
+
+Radio Setup, last page (Version), **Save flash to SD** copies the whole 1 MB of internal flash (TBS bootloader, EdgeTX,
+Crossfire firmware) to `/BACKUP/flash-NNN.bin`. It only reads the flash and never overwrites an earlier backup. The
+file is read back and compared with the flash, and gets its `.bin` name only when every byte matches.
+
+`/BACKUP/flash-NNN.txt` next to it holds the size (1048576 bytes), the CRC32 checksums and the chip's read protection
+level (RDP, also shown on the radio). After copying the files to a computer, compare the CRC32 there:
+
+```bash
+python3 -c "import zlib,sys; print('%08x' % zlib.crc32(open(sys.argv[1],'rb').read()))" flash-001.bin
+```
+
+The backup holds TBS software and data of that one radio (its hardware ID and serial number): keep it private, do not
+publish it or add it to this repository. It does not contain FreedomTX, which EdgeTX has replaced by then.
 
 The crossfire blob is a standalone STM32 application. EdgeTX runs it as a FreeRTOS task
 and communicates via a shared struct at CCM base (0x10000000).
