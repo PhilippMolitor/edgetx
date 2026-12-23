@@ -268,6 +268,11 @@ void crossfireTaskStart(void)
   // Initialise shared memory block.
   memset((void *)SHARED_MEMORY_ADDRESS, 0, sizeof(CrossfireSharedData));
   crossfireSharedData.rtosApiVersion = RTOS_API_VERSION;
+  // No RF until EdgeTX starts the internal module (pulsesStart() -> INTERNAL_MODULE_ON()), as on every
+  // other radio: the blob starts seconds before the mixer does, and until then channels[] is all zero
+  // (every channel at centre, the throttle too) while the startup checks may wait for the pilot.
+  // Models without the internal Crossfire never switch it on.
+  setCrsfFlag(CRSF_FLAG_RF_OFF);
 
   // Build trampoline table.
   memset(_trampoline, 0, sizeof(_trampoline));
