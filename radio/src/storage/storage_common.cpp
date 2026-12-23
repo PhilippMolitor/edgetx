@@ -95,6 +95,12 @@ void postRadioSettingsLoad()
   g_eeGeneral.modelGVDisabled = false;
 #endif
 
+#if defined(RADIO_TANGO2)
+  // OLED switched off with the "backlight": mode OFF would leave the screen black for good (as FreedomTX)
+  if (g_eeGeneral.backlightMode == e_backlight_mode_off)
+    g_eeGeneral.backlightMode = e_backlight_mode_keys;
+#endif
+
 #if defined(PXX2)
   if (is_memclear(g_eeGeneral.ownerRegistrationID, PXX2_LEN_REGISTRATION_ID)) {
     setDefaultOwnerId();
