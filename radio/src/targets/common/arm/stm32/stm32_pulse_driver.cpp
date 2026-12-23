@@ -156,7 +156,7 @@ void stm32_pulse_deinit(const stm32_pulse_timer_t* tim)
     NVIC_DisableIRQ(tim->DMA_IRQn);
   }
 
-  if ((int32_t)tim->TIM_IRQn >= 0) {
+  if ((int32_t)tim->TIM_IRQn >= 0 && !tim->TIM_IRQn_Shared) {
     NVIC_DisableIRQ(tim->TIM_IRQn);
   }
 
@@ -213,7 +213,7 @@ void stm32_pulse_config_output(const stm32_pulse_timer_t* tim, bool polarity,
   }
 
   uint32_t ll_polarity;
-  if (polarity) {
+  if (polarity != tim->OutputInverted) {
     ll_polarity = LL_TIM_OCPOLARITY_HIGH;
   } else {
     ll_polarity = LL_TIM_OCPOLARITY_LOW;
@@ -236,7 +236,7 @@ void stm32_pulse_config_output(const stm32_pulse_timer_t* tim, bool polarity,
 void stm32_pulse_set_polarity(const stm32_pulse_timer_t* tim, bool polarity)
 {
   uint32_t ll_polarity;
-  if (polarity) {
+  if (polarity != tim->OutputInverted) {
     ll_polarity = LL_TIM_OCPOLARITY_HIGH;
   } else {
     ll_polarity = LL_TIM_OCPOLARITY_LOW;
@@ -246,8 +246,9 @@ void stm32_pulse_set_polarity(const stm32_pulse_timer_t* tim, bool polarity)
 
 bool stm32_pulse_get_polarity(const stm32_pulse_timer_t* tim)
 {
-  return LL_TIM_OC_GetPolarity(tim->TIMx, tim->TIM_Channel) ==
-         LL_TIM_OCPOLARITY_HIGH;
+  bool high = LL_TIM_OC_GetPolarity(tim->TIMx, tim->TIM_Channel) ==
+              LL_TIM_OCPOLARITY_HIGH;
+  return high != tim->OutputInverted;
 }
 
 // return true if stopped, false otherwise

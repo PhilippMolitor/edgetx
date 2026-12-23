@@ -403,6 +403,13 @@ static void pulsesEnableModule(uint8_t module, uint8_t protocol)
 {
   _deinit_module(module);
 
+#if defined(RADIO_TANGO2) && defined(HARDWARE_EXTERNAL_MODULE)
+  // The first Tango 2 mainboard (V1) has no module bay electronics: FreedomTX
+  // sends nothing to the external module there (its pulses.cpp, IS_PCBREV_01()).
+  if (module == EXTERNAL_MODULE && IS_PCBREV_01())
+    protocol = PROTOCOL_CHANNELS_NONE;
+#endif
+
   switch (protocol) {
 #if defined(PXX1)
     case PROTOCOL_CHANNELS_PXX1:

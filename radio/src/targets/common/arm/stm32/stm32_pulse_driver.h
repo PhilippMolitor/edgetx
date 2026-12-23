@@ -48,6 +48,14 @@ struct stm32_pulse_timer_t {
   uint32_t                   DMA_Channel;
   IRQn_Type                  DMA_IRQn;
   stm32_pulse_dma_tc_cb_t*   DMA_TC_CallbackPtr;
+
+  // The board inverts this output between the MCU pin and the connector
+  // (TBS Tango 2 module bay): every polarity is flipped to make up for it.
+  bool                       OutputInverted;
+
+  // TIM_IRQn also serves somebody else (TBS Tango 2: TIM8 update and the
+  // Crossfire firmware's TIM13 share one vector): never disabled on deinit.
+  bool                       TIM_IRQn_Shared;
 };
 
 int stm32_pulse_init(const stm32_pulse_timer_t* tim, uint32_t freq);

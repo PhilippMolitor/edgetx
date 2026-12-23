@@ -115,7 +115,14 @@
 #define EXTERNAL_MODULE_PWR_OFF()        gpio_clear(EXTMODULE_PWR_GPIO)
 #define IS_EXTERNAL_MODULE_ON()          gpio_read(EXTMODULE_PWR_GPIO)
 #define EXTMODULE_TX_GPIO                GPIO_PIN(GPIOC, 6)  // PC.06 / USART6_TX
-#define EXTMODULE_RX_GPIO                GPIO_PIN(GPIOC, 7)  // PC.07 / USART6_RX
+// PC.07 is NOT a receive line on the Tango 2: FreedomTX (tbs/hal.h, RADIO_TANGO) drives it as
+// TELEMETRY_RX_POLARITY (see below). With no RX pin USART6 is transmit only (half duplex on PC.06).
+#define EXTMODULE_RX_GPIO                GPIO_UNDEF
+// The bay's PPM/serial output is inverted between PC.06 and the connector, compared with the other
+// OpenTX/EdgeTX radios: FreedomTX tbs/extmodule_driver.cpp flips it for RADIO_TANGO in
+// extmoduleSerialStart() (no CC1P), extmoduleStop() (idle high) and extmoduleSendInvertedByte().
+// Not confirmed on a radio yet.
+#define EXTMODULE_TIMER_OUTPUT_INVERTED
 #define EXTMODULE_TIMER                  TIM8
 #define EXTMODULE_TIMER_Channel          LL_TIM_CHANNEL_CH1
 #define EXTMODULE_TIMER_FREQ             (PERI2_FREQUENCY * TIMER_MULT_APB2)
@@ -124,6 +131,9 @@
 // module_ports.cpp's EXTMODULE_TIMER_IRQHandler is renamed to this stub so the
 // linker no longer sees two definitions of TIM8_UP_TIM13_IRQHandler.
 #define EXTMODULE_TIMER_IRQHandler       _tango2_extmodule_tim8_update_isr
+// The vector is also the Crossfire blob's TIM13 one: stopping the external module must leave it enabled
+// (FreedomTX's extmoduleStop() only disables TIM8_CC and the DMA stream).
+#define EXTMODULE_TIMER_IRQ_SHARED
 #define EXTMODULE_TIMER_TX_GPIO_AF       LL_GPIO_AF_3        // TIM8_CH1
 #define EXTMODULE_TIMER_DMA_CHANNEL      LL_DMA_CHANNEL_7
 #define EXTMODULE_TIMER_DMA              DMA2
@@ -153,6 +163,10 @@
 // ---------------------------------------------------------------------------
 #define TELEMETRY_EXTI_REUSE_INTERRUPT_ROTARY_ENCODER  // freedomtx hal.h RADIO_TANGO
 #define TELEMETRY_DIR_GPIO               GPIO_PIN(GPIOE, 4)  // PE.04
+// Polarity switch of the S.PORT receive path: FreedomTX sets it high (TELEMETRY_RX_POLARITY_INVERT())
+// every time it opens the telemetry port and never low. Left floating the receive polarity, and so the
+// telemetry of every external module, is a matter of luck. boardInitModulePorts() holds it high.
+#define TELEMETRY_RX_POLARITY_GPIO       GPIO_PIN(GPIOC, 7)  // PC.07
 #define TELEMETRY_SET_INPUT              0
 #define TELEMETRY_TX_GPIO                GPIO_PIN(GPIOD, 8)  // PD.08 / USART3_TX
 #define TELEMETRY_RX_GPIO                GPIO_PIN(GPIOD, 9)  // PD.09 / USART3_RX
