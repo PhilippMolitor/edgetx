@@ -174,6 +174,30 @@ TIM8 (external module) and TIM13 (crossfire notification timer) share `TIM8_UP_T
 `_tango2_extmodule_tim8_update_isr` in `hal.h`, allowing `crossfire_driver.cpp` to own
 the real vector and dispatch to both TIM8 and TIM13 handlers.
 
+The TIM8 part only runs when TIM8 itself asked for the interrupt (update interrupt enabled and
+pending): its handler stops the pulse train, and a TIM13 interrupt in the middle of a frame would
+otherwise cut what is being sent to the external module. Stopping the external module leaves the
+shared vector enabled (`EXTMODULE_TIMER_IRQ_SHARED`), or the blob would lose its timer.
+
+### Module bay wiring (from FreedomTX, not yet confirmed on a radio)
+
+- **PC.06** is the bay's PPM / serial output. FreedomTX flips its polarity for the Tango 2 only
+  (`tbs/extmodule_driver.cpp`), so the board inverts it compared with other radios:
+  `EXTMODULE_TIMER_OUTPUT_INVERTED` flips every timer-driven protocol (PPM, Multi, SBUS, DSM2).
+- **PC.07** is not a receive line: it switches the polarity of the S.PORT receive path and FreedomTX
+  always holds it high. `boardInitModulePorts()` does the same (`TELEMETRY_RX_POLARITY_GPIO`).
+- **USART3 (PD.08/PD.09, direction PE.04)** is the half-duplex S.PORT line: CRSF / ELRS, Ghost and
+  the telemetry of the other modules.
+- Protocols that need a real two-wire UART on the bay (AFHDS3, PXX2) cannot work: there is no
+  receive pin and the transmit pin is inverted.
+- The first mainboard (V1) has no module bay: the external module is disabled there, as in FreedomTX.
+
+### Internal RF at start-up
+
+The blob starts with `CRSF_FLAG_RF_OFF` set and EdgeTX clears it when it starts the internal module
+(`pulsesStart()`), so nothing is transmitted during the start-up checks, when the channels in shared
+memory are still all zero.
+
 ### "Subsystems" firmware (not needed)
 
 The TBS OTA update process also flashes "Subsystems" firmware. This is the ESP32
