@@ -108,6 +108,7 @@ namespace Board {
     BOARD_SENDUWING_H17,
     BOARD_JUMPER_T18H7,
     BOARD_BETAFPV_N14,
+    BOARD_TBS_TANGO2,
     BOARD_TYPE_COUNT,
     BOARD_TYPE_MAX = BOARD_TYPE_COUNT - 1
   };
@@ -744,6 +745,11 @@ inline bool IS_FAMILY_T16(Board::Type board)
          board == Board::BOARD_RADIOMASTER_GX10;
 }
 
+inline bool IS_TBS_TANGO2(Board::Type board)
+{
+  return board == Board::BOARD_TBS_TANGO2;
+}
+
 inline bool IS_FAMILY_T12(Board::Type board)
 {
   return board == Board::BOARD_BETAFPV_LR3PRO ||
@@ -769,7 +775,8 @@ inline bool IS_FAMILY_T12(Board::Type board)
          board == Board::BOARD_RADIOMASTER_TX12_MK2 ||
          board == Board::BOARD_RADIOMASTER_MT12 ||
          board == Board::BOARD_RADIOMASTER_POCKET ||
-         board == Board::BOARD_RADIOMASTER_ZORRO;
+         board == Board::BOARD_RADIOMASTER_ZORRO ||
+         board == Board::BOARD_TBS_TANGO2;
 }
 
 inline bool IS_FLYSKY_NV14(Board::Type board)

@@ -363,6 +363,12 @@
       "displayName": "Senduwing H17",
       "inherits": "firmware",
       "cacheVariables": { "PCB": "H17" }
+    },
+    {
+      "name": "tango2",
+      "displayName": "TBS Tango 2",
+      "inherits": "firmware",
+      "cacheVariables": { "PCB": "TANGO2" }
     }
   ],
   "buildPresets": [

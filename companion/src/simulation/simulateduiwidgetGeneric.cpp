@@ -42,6 +42,9 @@ SimulatedUIWidgetGeneric::SimulatedUIWidgetGeneric(SimulatorInterface *simulator
     m_backlightColors << QColor(255, 195, 151);   //  orange
     m_backlightColors << QColor(247, 242, 159);   //  yellow
   }
+  else if (Boards::getCapability(board, Board::LcdOLED)) {
+    m_backlightColors << QColor(0, 0, 0);         //  no backlight: unlit pixels are black
+  }
   else
     m_backlightColors << QColor(198, 208, 199);
 

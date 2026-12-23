@@ -83,8 +83,7 @@ int OpenTxFirmware::getCapability(::Capability capability)
     case FlightModes:
       return CPN_MAX_FLIGHT_MODES;
     case FlightModesName:
-      return (Boards::getCapability((Board::Type)board, Board::LcdWidth) == 128 &&
-              Boards::getCapability((Board::Type)board, Board::LcdHeight) == 64 ? 6 : 10);
+      return (Boards::getCapability((Board::Type)board, Board::LcdWidth) == 128 ? 6 : 10);
     case GlobalFunctions:
       return CPN_MAX_SPECIAL_FUNCTIONS;
     case Gvars:
@@ -100,7 +99,7 @@ int OpenTxFirmware::getCapability(::Capability capability)
     case HasFlySkyGimbals:
       return (IS_RADIOMASTER_TX16S(board) && id.contains("flyskygimbals"));
     case HasIntModuleCRSF:
-      return id.contains("internalcrsf");
+      return id.contains("internalcrsf") || IS_TBS_TANGO2(board);
     case HasIntModuleELRS:
       return id.contains("internalelrs") || IS_RADIOMASTER_TX12_MK2(board) ||
              IS_IFLIGHT_COMMANDO8(board) || IS_RADIOMASTER_BOXER(board) ||
@@ -856,6 +855,12 @@ void registerOpenTxFirmwares()
   addOpenTxFrskyOptions(firmware);
   addOpenTxRfOptions(firmware, FLEX);
   firmware->addOption(opt_nogps);
+  registerOpenTxFirmware(firmware);
+
+  /* TBS Tango 2 board */
+  firmware = new OpenTxFirmware(FIRMWAREID("tango2"), Firmware::tr("Tango 2"), BOARD_TBS_TANGO2);
+  addOpenTxFrskyOptions(firmware);
+  addOpenTxRfOptions(firmware, NONE);
   registerOpenTxFirmware(firmware);
 
   Firmware::sortRegisteredFirmwares();

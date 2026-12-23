@@ -57,7 +57,7 @@ enum fsStartPositionType {
 
 enum CalibrationState {
   CALIB_START,
-#if defined(RADIO_CALIBRATION_HALL)
+#if defined(RADIO_CALIBRATION_HALL) && !defined(SIMU)
   // 9-point calibration done by the Crossfire blob (TBS Tango 2): hold the stick at 9 points
   CALIB_SET_P0,
   CALIB_SET_P1,

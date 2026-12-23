@@ -28,6 +28,7 @@ Selects the radio target.
 | `T15PRO` | Jumper T15 Pro |
 | `T15H7` | Jumper T15 H7 |
 | `T18H7` | Jumper T18 H7 |
+| `TANGO2` | TBS Tango 2 |
 | `ST16` | Siyi ST16 |
 | `PA01` | FrSky PA01 |
 | `H17` | Senduwing H17 |

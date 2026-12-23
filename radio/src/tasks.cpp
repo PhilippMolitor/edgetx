@@ -69,7 +69,7 @@ __attribute__((weak)) void customShutdownActions() {}
 
 static void menusTask()
 {
-#if defined(RADIO_TANGO2)
+#if defined(RADIO_TANGO2) && !defined(SIMU)
   // Start the TBS crossfire co-processor task as soon as the FreeRTOS scheduler runs, as
   // FreedomTX does (it starts the blob in boardInit): the status LED comes on early and the
   // stick values are valid for the startup checks (throttle warning).
@@ -112,7 +112,7 @@ static void menusTask()
 #endif
     PERF_STOP(UI);
 
-#if defined(RADIO_TANGO2)
+#if defined(RADIO_TANGO2) && !defined(SIMU)
     crossfireServiceLoop();
 #endif
 
@@ -124,7 +124,7 @@ static void menusTask()
   toplcdOff();
 #endif
 
-#if defined(RADIO_TANGO2)
+#if defined(RADIO_TANGO2) && !defined(SIMU)
   // edgeTxClose() unmounts the SD card, and the blob saves its configuration through it
   // (FreedomTX does this before closing too).
   crossfireSaveConfig();

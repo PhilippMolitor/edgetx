@@ -42,7 +42,19 @@ void lcdInit() {}
 
 void lcdRefresh()
 {
+#if LCD_DEPTH == 4 && LCD_W != 212
+  // The 128 pixel wide GUI packs 4-bit pixels row by row, 2 pixels per byte.
+  // The hosts (SDL, Companion, web) expect the layout of the 212x64 radios:
+  // one byte holds 2 rows of the same column, the even row in the low nibble.
+  for (coord_t y = 0; y < LCD_H; y += 2) {
+    for (coord_t x = 0; x < LCD_W; x++) {
+      simuLcdBuf[(y / 2) * LCD_W + x] =
+          getPixel(x, y) | (getPixel(x, y + 1) << 4);
+    }
+  }
+#else
   memcpy(simuLcdBuf, displayBuf, DISPLAY_BUFFER_SIZE * sizeof(pixel_t));
+#endif
 
   // Mark screen dirty and notify host for async refresh
   simuLcdRefresh = true;

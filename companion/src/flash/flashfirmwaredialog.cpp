@@ -292,6 +292,15 @@ void FlashFirmwareDialog::writeButtonClicked()
 
   FirmwareInterface firmware(fwName);
 
+  // Writing starts at the beginning of the flash, where the Tango 2 keeps the
+  // TBS bootloader: it would be overwritten and the firmware would not start
+  if (IS_TBS_TANGO2(getCurrentBoard()) || firmware.getFlavour() == "tango2") {
+    QMessageBox::critical(this, CPN_STR_TTL_ERROR,
+                          tr("Companion cannot write firmware to the TBS Tango 2: it would overwrite the TBS bootloader. "
+                             "Please see the flashing instructions of the Tango 2 port."));
+    return;
+  }
+
   // splash customisation only applies to binary firmware that embeds a splash
   // image; UF2 files are always written unmodified
   if (imageSource != FIRMWARE && !firmware.isUF2() && firmware.hasSplash()) {
