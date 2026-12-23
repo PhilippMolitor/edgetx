@@ -40,8 +40,11 @@
 // Stick calibration used until the radio is calibrated, or when radio.yml has none. The Hall values
 // are 16384 +-10800 (see crossfireInjectSticks()), stored halved. The stock defaults are for a 12-bit
 // ADC: with them every stick, also the throttle, reads +100% whatever its position.
-#define STICK_CALIB_DEFAULT_MID          8192
-#define STICK_CALIB_DEFAULT_SPAN         5400
+// The simulators feed 12-bit values and keep the stock defaults.
+#if !defined(SIMU)
+  #define STICK_CALIB_DEFAULT_MID        8192
+  #define STICK_CALIB_DEFAULT_SPAN       5400
+#endif
 
 #define ADC_MAIN                         ADC1
 #define ADC_DMA                          DMA2
