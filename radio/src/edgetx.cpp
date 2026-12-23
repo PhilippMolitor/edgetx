@@ -1644,7 +1644,7 @@ void moveTrimsToOffsets() // copy state of 3 primary to subtrim
 // Overridden by simulator startup
 uint8_t startOptions = 0;
 
-#if defined(RADIO_TANGO2)
+#if defined(RADIO_TANGO2) && !defined(SIMU)
 bool tango2FirstBootAfterFlash();
 bool tango2ChargeBoot();
 #endif
@@ -1702,7 +1702,7 @@ void edgeTxInit()
 
 #if defined(STARTUP_ANIMATION)
   if (
-#if defined(RADIO_TANGO2)
+#if defined(RADIO_TANGO2) && !defined(SIMU)
       (WAS_RESET_BY_WATCHDOG_OR_SOFTWARE() && !tango2ChargeBoot())
       || tango2FirstBootAfterFlash()
 #else

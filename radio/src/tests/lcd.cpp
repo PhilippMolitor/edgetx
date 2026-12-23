@@ -40,11 +40,7 @@
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #include "stb/stb_image_write.h"
 
-#if LCD_W < 212
-  #define BPP 1
-#else
-  #define BPP 4
-#endif
+#define BPP LCD_DEPTH
 
 static uint8_t _get_pixel(int x, int y)
 {

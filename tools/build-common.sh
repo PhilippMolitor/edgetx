@@ -35,6 +35,9 @@ get_target_build_options() {
         n14)
             BUILD_OPTIONS+="-DPCB=N14"
             ;;
+        tango2)
+            BUILD_OPTIONS+="-DPCB=TANGO2"
+            ;;
         tx12)
             BUILD_OPTIONS+="-DPCB=X7 -DPCBREV=TX12"
             ;;

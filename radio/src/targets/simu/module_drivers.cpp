@@ -134,7 +134,7 @@ const etx_timer_driver_t _fakeTimerDriver = {
 
 #if defined(HARDWARE_INTERNAL_MODULE)
 const etx_module_port_t _internal_ports[] = {
-#if defined(INTMODULE_USART)
+#if defined(INTMODULE_USART) || defined(INTMODULE_VIRTUAL_SERIAL)
   {
     .port = ETX_MOD_PORT_UART,
     .type = ETX_MOD_TYPE_SERIAL,
