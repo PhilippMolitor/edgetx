@@ -85,13 +85,21 @@ bool adcRead()
   return true;
 }
 
+// Boards whose sticks do not use the 12-bit ADC range define their own
+#if !defined(STICK_CALIB_DEFAULT_MID)
+  #define STICK_CALIB_DEFAULT_MID   1023
+  #define STICK_CALIB_DEFAULT_SPAN  1024
+#endif
+
 void adcCalibDefaults()
 {
   for (int i = 0; i < adcGetMaxCalibratedInputs(); i++) {
     CalibData* calib = &g_eeGeneral.calib[i];
-    calib->mid = 1023;
-    calib->spanNeg = 1024 - (1024 / STICK_TOLERANCE);
-    calib->spanPos = 1024 - (1024 / STICK_TOLERANCE);
+    bool is_stick = i < adcGetMaxInputs(ADC_INPUT_MAIN);
+    int16_t span = is_stick ? STICK_CALIB_DEFAULT_SPAN : 1024;
+    calib->mid = is_stick ? STICK_CALIB_DEFAULT_MID : 1023;
+    calib->spanNeg = span - (span / STICK_TOLERANCE);
+    calib->spanPos = span - (span / STICK_TOLERANCE);
   }
 }
 
