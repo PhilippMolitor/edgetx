@@ -63,6 +63,7 @@ void boardBLInit()
 
 #if !defined(BOOT)
   #include "edgetx.h"
+  #include "tasks/mixer_task.h"
 #endif
 
 HardwareOptions hardwareOptions;
@@ -74,12 +75,24 @@ static void dbgHex(char* d, uint32_t v)
   d[8] = 0;
 }
 
-// Hard fault: show the faulting address and fault registers on the display, then switch
-// the radio off after ~30 s (with USB power it just stays here, the watchdog restarts it).
+// Hard fault while the mixer runs, so possibly in flight: let the watchdog reset the radio at once.
+// The next boot then sees a watchdog reset and takes the emergency path (no splash, no startup
+// checks), as every other EdgeTX radio. A plain software reset would stop at the throttle warning.
+//
+// Hard fault during start-up, or any fault in a log build: show the faulting address and fault
+// registers on the display, then switch the radio off after ~30 s (with USB power it restarts).
+// Resetting at once there could loop for ever on a radio whose battery cannot be removed.
 void lcdFaultAbort();
 void lcdFaultFlush();
 extern "C" void tango2DbgFaultC(unsigned pc, unsigned lr)
 {
+#if !defined(TANGO2_LOG)
+  if (mixerTaskRunning()) {
+    WDG_ENABLE(20);   // normally running already: 500 ms at most
+    while (1) {}
+  }
+#endif
+
   char t[24];
   lcdFaultAbort();
   lcdClear();
@@ -172,7 +185,9 @@ static void powerOffCharging(bool waitRelease)
   uint32_t lastCharging = get_tmr10ms();
   while (usbPlugged()) {
     WDG_RESET();
-    if (usbChargerLed()) {
+    if (usbChargerFault()) {
+      // neither charging nor full: leave the LED as it is, as FreedomTX
+    } else if (usbChargerLed()) {
       lastCharging = get_tmr10ms();
       if (ledState != LED_RED) { tango2LedColour(25, 0, 0); ledState = LED_RED; }
     } else if (ledState != LED_GREEN && get_tmr10ms() - lastCharging >= 500) {
@@ -352,6 +367,12 @@ void boardInit()
 
   pwrInit();
 #if defined(PWR_BUTTON_PRESS)
+  // After a watchdog or software reset nobody holds the power key: take the power latch back
+  // first, not after the ~200 ms that the display and the other drivers need.
+  if (WAS_RESET_BY_WATCHDOG_OR_SOFTWARE()) {
+    pwrOn();
+  }
+
   {
     // Revision from the HW_ID the TBS bootloader wrote to backup SRAM index 4 (HW_ID_RADIO):
     // 0x0004000R, R = board revision. Anything else stays "unknown" (0).
@@ -393,12 +414,6 @@ void boardInit()
 #if defined(DEBUG)
   DBGMCU->APB1FZ = 0x00E009FF;
   DBGMCU->APB2FZ = 0x00070003;
-#endif
-
-#if defined(PWR_BUTTON_PRESS)
-  if (WAS_RESET_BY_WATCHDOG_OR_SOFTWARE()) {
-    pwrOn();
-  }
 #endif
 
 #if defined(TANGO2_BUILD_ID)

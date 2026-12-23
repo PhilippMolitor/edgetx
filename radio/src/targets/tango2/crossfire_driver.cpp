@@ -258,11 +258,13 @@ bool crossfireIsPresent(void)
 // ---------------------------------------------------------------------------
 void crossfireTaskStart(void)
 {
+  // Initialise shared memory block. Also without a blob: the sticks are read from here, and the RAM
+  // is random at power-on (zero = sticks centred, so the throttle warning stops the start-up).
+  memset((void *)SHARED_MEMORY_ADDRESS, 0, sizeof(CrossfireSharedData));
+
   if (!crossfireIsPresent())
     return;
 
-  // Initialise shared memory block.
-  memset((void *)SHARED_MEMORY_ADDRESS, 0, sizeof(CrossfireSharedData));
   crossfireSharedData.rtosApiVersion = RTOS_API_VERSION;
 
   // Build trampoline table.

@@ -37,6 +37,12 @@
 // ---------------------------------------------------------------------------
 #define ADC_VREF_PREC2                   307  // 3.07V, verified from FreedomTX
 
+// Stick calibration used until the radio is calibrated, or when radio.yml has none. The Hall values
+// are 16384 +-10800 (see crossfireInjectSticks()), stored halved. The stock defaults are for a 12-bit
+// ADC: with them every stick, also the throttle, reads +100% whatever its position.
+#define STICK_CALIB_DEFAULT_MID          8192
+#define STICK_CALIB_DEFAULT_SPAN         5400
+
 #define ADC_MAIN                         ADC1
 #define ADC_DMA                          DMA2
 #define ADC_DMA_STREAM                   LL_DMA_STREAM_4

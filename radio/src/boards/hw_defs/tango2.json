@@ -121,7 +121,7 @@
       "type": "2POS",
       "flags": 0,
       "inverted": false,
-      "default": "2POS",
+      "default": "TOGGLE",
       "display": [
         0,
         2
@@ -135,7 +135,7 @@
       "type": "2POS",
       "flags": 0,
       "inverted": false,
-      "default": "2POS",
+      "default": "TOGGLE",
       "display": [
         1,
         2
