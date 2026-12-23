@@ -1,0 +1,54 @@
+---
+name: Build TBS Tango 2 firmware
+on:
+  push:
+    branches:
+      - 'work/project-thread-3rwtqm'
+    paths:
+      - 'radio/**'
+      - 'cmake/**'
+      - 'CMakeLists.txt'
+      - '.github/workflows/build_tango2.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tango2-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build tango2
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container:
+      image: ghcr.io/edgetx/edgetx-dev:latest
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Build
+        env:
+          CMAKE_BUILD_PARALLEL_LEVEL: 4
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE=cmake/toolchain/arm-none-eabi.cmake \
+            -DPCB=TANGO2 -DTRANSLATIONS=EN
+          cmake --build build --target firmware
+          mkdir out
+          cp build/arm-none-eabi/firmware.bin "out/tango2-${GITHUB_SHA::8}.bin"
+          cp build/arm-none-eabi/firmware.elf build/arm-none-eabi/firmware.map out/
+          cp LICENSE tango2/NOTICE tango2/README.md out/
+
+      - name: Upload
+        uses: actions/upload-artifact@v7
+        with:
+          name: firmware-tango2
+          path: out/
+          retention-days: 15
+          if-no-files-found: error
