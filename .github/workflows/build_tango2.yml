@@ -32,6 +32,7 @@ jobs:
           persist-credentials: false
 
       - name: Build
+        shell: bash
         env:
           CMAKE_BUILD_PARALLEL_LEVEL: 4
         run: |
