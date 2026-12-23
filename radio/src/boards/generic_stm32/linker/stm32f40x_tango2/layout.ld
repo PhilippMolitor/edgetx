@@ -20,13 +20,15 @@ MAIN_STACK_SIZE = 1024;
 BOOTLOADER_SIZE = 0xC000;  /* TBS bootloader is 48KB; firmware starts at 0x0800C000 */
 MIN_HEAP_SIZE = 0;
 
-/* Heap is capped at crossfire SRAM boundary. */
+/* Heap is capped at crossfire SRAM boundary (end of the 84K RAM region below). */
 HEAP_ADDRESS = 0x20015000;
 
 MEMORY
 {
   FLASH (rx) : ORIGIN = 0x08000000, LENGTH = 768K
-  RAM   (xrw): ORIGIN = 0x20000000, LENGTH = 128K
+  /* 84K as FreedomTX (tbs/stm32f4_flash.ld): the rest of the SRAM belongs to the blob, and a .ram
+   * section growing past 0x20015000 must fail the link, not overwrite the blob's variables. */
+  RAM   (xrw): ORIGIN = 0x20000000, LENGTH = 84K
   /* First 1KB of CCM reserved for CrossfireSharedData at 0x10000000. */
   CCM   (xrw): ORIGIN = 0x10000400, LENGTH = 64K - 0x400
 }
