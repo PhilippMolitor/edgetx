@@ -1,0 +1,113 @@
+---
+name: Build Tango 2 Companion
+# Companion with the Tango 2 simulator module only. The full Companion workflow
+# builds a module for every radio.
+on:
+  push:
+    branches:
+      - 'work/project-thread-3rwtqm'
+    paths:
+      - 'companion/**'
+      - 'radio/src/**'
+      - 'tools/build-companion.sh'
+      - 'tools/build-wasm-modules.sh'
+      - 'tools/build-common.sh'
+      - '.github/workflows/build_tango2_companion.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tango2-companion-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  module:
+    name: Tango 2 simulator module
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - name: Setup Python Dependencies
+        uses: ./.github/actions/python_dependencies
+
+      - name: Setup WASI SDK
+        uses: ./.github/actions/wasi_sdk
+        with:
+          arch: x86_64-linux
+
+      - name: Build module
+        env:
+          FLAVOR: tango2
+          CMAKE_BUILD_TYPE: Release
+        run: |
+          mkdir output
+          tools/build-wasm-modules.sh "$(pwd)" "$(pwd)/output/"
+
+      - name: Upload module
+        uses: actions/upload-artifact@v7
+        with:
+          name: wasm-modules-tango2
+          path: output
+          if-no-files-found: error
+          retention-days: 15
+
+  linux:
+    name: Linux Companion and tests
+    needs: module
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    container:
+      image: ghcr.io/edgetx/edgetx-dev:latest
+      volumes:
+        - ${{ github.workspace }}:/src
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Download module
+        uses: actions/download-artifact@v8
+        with:
+          name: wasm-modules-tango2
+          path: wasm-modules
+
+      - name: Setup and Build
+        uses: ./.github/actions/build_companion
+        with:
+          os: linux
+
+      - name: Run companion unit tests
+        shell: bash
+        run: cmake --build build/ci-companion/native --target tests-companion --parallel
+
+  macos:
+    name: macOS Companion
+    needs: module
+    runs-on: macos-15
+    timeout-minutes: 90
+    env:
+      CMAKE_OSX_ARCHITECTURES: 'x86_64;arm64'
+      CMAKE_OSX_DEPLOYMENT_TARGET: '11.0'
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Download module
+        uses: actions/download-artifact@v8
+        with:
+          name: wasm-modules-tango2
+          path: wasm-modules
+
+      - name: Setup and Build
+        uses: ./.github/actions/build_companion
+        with:
+          os: macos
+          qt-arch: clang_64
