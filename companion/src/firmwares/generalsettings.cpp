@@ -236,6 +236,19 @@ void GeneralSettings::init()
   speakerVolume = 0;
   wavVolume = 2;
 
+  if (IS_FAMILY_TBS(board)) {
+    // same defaults as generalDefault() in the firmware (MANUFACTURER_TBS)
+    contrast = IS_TBS_MAMBO(board) ? 159 : 20;
+    backlightDelay = 12;  // 12 * 5 = 60 secs
+    wavVolume = 1;
+    backgroundVolume = 0;
+    beepVolume = -1;
+    beeperLength = -1;
+    speakerPitch = 2;
+    hapticLength = -1;
+    rtcCheckDisable = true;  // no RTC battery
+  }
+
   hatsMode = HATSMODE_SWITCHABLE;
   inactivityTimer = 10;
   internalModule = g.profile[g.sessionId()].defaultInternalModule();

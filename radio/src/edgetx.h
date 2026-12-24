@@ -17,6 +17,9 @@
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
+ *
+ * Modified for the TBS Tango 2, Copyright (C) 2026 Sergio de Falco
+ *   (changes 2026-11, see the git history)
  */
 
 #pragma once
@@ -349,13 +352,7 @@ void checkBacklight();
 #if defined(STATUS_LED_PWM)
 void calcStatusLedBright(int16_t source);
 #endif
-#if defined(STATUS_LED_COLORS)
-void checkStatusLed();
-void statusLedSetPhase(uint8_t phase);
-void statusLedInvalidate();
-uint8_t statusLedPhaseColor(uint8_t phase);
-bool statusLedColorAvailable(int color);
-#endif
+#include "status_led.h"
 
 #include "maths.h"
 
@@ -594,7 +591,13 @@ constexpr uint8_t OPENTX_START_NO_SPLASH = 0x01;
 constexpr uint8_t OPENTX_START_NO_CALIBRATION = 0x02;
 constexpr uint8_t OPENTX_START_NO_CHECKS = 0x04;
 
-#if defined(STATUS_LED_COLORS)
+#if defined(RADIO_TANGO2) && !defined(BOOT) && !defined(SIMU)
+  // The status LED belongs to the Crossfire blob: red during an alert, see tango2LedAlertBegin()
+  void tango2LedAlertBegin();
+  void tango2LedAlertEnd();
+  #define LED_ERROR_BEGIN()            tango2LedAlertBegin()
+  #define LED_ERROR_END()              tango2LedAlertEnd()
+#elif defined(STATUS_LED_COLORS)
   #define LED_ERROR_BEGIN()            statusLedSetPhase(STATUS_LED_PHASE_ERROR)
   #define LED_ERROR_END()              statusLedSetPhase(STATUS_LED_PHASE_READY)
 #elif STATUS_LEDS

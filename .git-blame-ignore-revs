@@ -1,0 +1,3 @@
+# Formatting only, so that git blame shows the authors of the code
+# style(tango2): format the port's own files with clang-format
+271a64e6a255bd83448de781c3fc560c9c6c23e5

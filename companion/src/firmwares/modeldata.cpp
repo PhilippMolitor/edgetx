@@ -395,6 +395,17 @@ void ModelData::setDefaultMixes(const GeneralSettings & settings)
     mix->weight = 100;
     mix->srcRaw = RawSource(SOURCE_TYPE_VIRTUAL_INPUT, i + 1);
   }
+
+  if (IS_TBS_MAMBO(getCurrentBoard())) {
+    // the switches on the next channels, see setDefaultMixes() in the firmware
+    const int sticks = Boards::getCapability(getCurrentBoard(), Board::Sticks);
+    for (int i = 0; i < Boards::getCapability(getCurrentBoard(), Board::Switches); i++) {
+      MixData * mix = &mixData[sticks + i];
+      mix->destCh = sticks + i + 1;
+      mix->weight = 100;
+      mix->srcRaw = RawSource(SOURCE_TYPE_SWITCH, i + 1);
+    }
+  }
 }
 
 void ModelData::setDefaultFunctionSwitches(int functionSwitchCount)

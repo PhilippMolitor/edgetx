@@ -17,6 +17,9 @@
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
+ *
+ * Modified for the TBS Tango 2, Copyright (C) 2026 Sergio de Falco
+ *   (changes 2026-10 .. 2026-11, see the git history)
  */
 
 #include "hal/gpio.h"
@@ -40,7 +43,12 @@
 #include "trainer.h"
 
 #if defined (HARDWARE_INTERNAL_MODULE)
-#if defined(INTMODULE_USART)
+#if defined(INTMODULE_VIRTUAL_SERIAL)
+
+// Internal module reached through shared memory, not a UART (Tango 2)
+#include "targets/tango2/crossfire_driver.h"
+
+#elif defined(INTMODULE_USART)
 
 #define INTMODULE_USART_IRQ_PRIORITY 5
 
@@ -234,6 +242,16 @@ static const stm32_pulse_timer_t extmoduleTimer = {
   .DMA_Channel = EXTMODULE_TIMER_DMA_CHANNEL,
   .DMA_IRQn = EXTMODULE_TIMER_DMA_STREAM_IRQn,
   .DMA_TC_CallbackPtr = &_ext_timer_DMA_TC_Callback,
+#if defined(EXTMODULE_TIMER_OUTPUT_INVERTED)
+  .OutputInverted = true,
+#else
+  .OutputInverted = false,
+#endif
+#if defined(EXTMODULE_TIMER_IRQ_SHARED)
+  .TIM_IRQn_Shared = true,
+#else
+  .TIM_IRQn_Shared = false,
+#endif
 };
 
 // Make sure the timer channel is supported
@@ -412,7 +430,10 @@ static void _internal_module_set_pwr(uint8_t enable)
   }
 }
 
-#if defined(INTMODULE_BOOTCMD_GPIO) || defined(INTMODULE_BOOTCMD_BSP)
+// PC.0 (BOOTCMD) is the Crossfire co-processor's own state line on the Tango 2:
+// the UI must never drive it, so the virtual-serial module has no boot command.
+#if (defined(INTMODULE_BOOTCMD_GPIO) || defined(INTMODULE_BOOTCMD_BSP)) && \
+    !defined(INTMODULE_VIRTUAL_SERIAL)
 static void _internal_module_set_bootcmd(uint8_t enable)
 {
 #if defined(INTMODULE_BOOTCMD_BSP)
@@ -429,7 +450,15 @@ static void _internal_module_set_bootcmd(uint8_t enable)
 #endif
 
 static const etx_module_port_t _internal_ports[] = {
-#if defined(INTMODULE_USART)
+#if defined(INTMODULE_VIRTUAL_SERIAL)
+  {
+    .port = ETX_MOD_PORT_UART,
+    .type = ETX_MOD_TYPE_SERIAL,
+    .dir_flags = ETX_MOD_DIR_TX_RX | ETX_MOD_FULL_DUPLEX,
+    .drv = { .serial = &CrossfireSharedSerialDriver },
+    .hw_def = nullptr,
+  },
+#elif defined(INTMODULE_USART)
   {
     .port = ETX_MOD_PORT_UART,
     .type = ETX_MOD_TYPE_SERIAL,
@@ -460,7 +489,8 @@ static const etx_module_port_t _internal_ports[] = {
 static const etx_module_t _internal_module = {
   .ports = _internal_ports,
   .set_pwr = _internal_module_set_pwr,
-#if defined(INTMODULE_BOOTCMD_GPIO) || defined(INTMODULE_BOOTCMD_BSP)
+#if (defined(INTMODULE_BOOTCMD_GPIO) || defined(INTMODULE_BOOTCMD_BSP)) && \
+    !defined(INTMODULE_VIRTUAL_SERIAL)
   .set_bootcmd = _internal_module_set_bootcmd,
 #else
   .set_bootcmd = nullptr,
@@ -635,6 +665,14 @@ void boardInitModulePorts()
 
 #if defined(HAS_SPORT_INVERTER)
   _sport_init_inverter();
+#endif
+#if defined(TELEMETRY_RX_POLARITY_GPIO)
+  // Receive-only polarity switch of the S.PORT line (TBS Tango 2). Held high
+  // for good, as FreedomTX does (TELEMETRY_RX_POLARITY_INVERT()): the line
+  // then behaves like the fixed inverter of the other radios.
+  gpio_set(TELEMETRY_RX_POLARITY_GPIO);
+  gpio_init(TELEMETRY_RX_POLARITY_GPIO, GPIO_OUT, GPIO_PIN_SPEED_LOW);
+  gpio_set(TELEMETRY_RX_POLARITY_GPIO);
 #endif
 #if defined(HAS_EXTMODULE_INVERTERS)
   _extmod_init_inverter();

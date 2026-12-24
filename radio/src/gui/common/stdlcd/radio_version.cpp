@@ -17,6 +17,9 @@
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
+ *
+ * Modified for the TBS Tango 2, Copyright (C) 2026 Sergio de Falco
+ *   (changes 2026-11, see the git history)
  */
 
 #include "edgetx.h"
@@ -28,6 +31,10 @@
 #endif
 
 #include "fw_version.h"
+
+#if defined(RADIO_FAMILY_TBS) && !defined(SIMU)
+  #include "targets/tango2/flash_backup.h"
+#endif
 
 #define MENU_BODY_TOP    (FH + 1)
 #define MENU_BODY_BOTTOM (LCD_H)
@@ -258,8 +265,29 @@ enum MenuRadioVersionItems
 #if defined(PXX2) || defined(CROSSFIRE)
   ITEM_RADIO_MODULES_VERSION,
 #endif
+#if defined(RADIO_FAMILY_TBS) && !defined(SIMU)
+  ITEM_RADIO_FLASH_BACKUP,
+#endif
   ITEM_RADIO_VERSION_COUNT
 };
+
+#if defined(RADIO_FAMILY_TBS) && !defined(SIMU)
+// TBS radios only. Reads the flash, never writes it.
+static void runFlashBackup()
+{
+  static char title[24];   // the popup keeps the pointers
+  static Tango2FlashBackup backup;
+
+  const char * error = tango2BackupFlash(backup, drawProgressScreen);
+  if (error) {
+    POPUP_WARNING(STR_TBS_BACKUP_FAILED, error);
+  }
+  else {
+    snprintf(title, sizeof(title), STR_TBS_BACKUP_OK, backup.rdpLevel);
+    POPUP_WARNING(title, backup.name);
+  }
+}
+#endif
 
 void menuRadioVersion(event_t event)
 {
@@ -269,9 +297,29 @@ void menuRadioVersion(event_t event)
   lcdDrawText(FW, y, vers_stamp, SMLSIZE);
   y += 5 * (FH - 1) + 2;
 
-#if defined(PCBTARANIS)
-  lcdDrawText(INDENT_WIDTH, y, STR_FIRMWARE_OPTIONS, menuVerticalPosition == ITEM_RADIO_FIRMWARE_OPTIONS ? INVERS : 0);
+#if defined(RADIO_TANGO2)
+  lcdDrawText(FW, y, "Unofficial port by", SMLSIZE);
   y += FH;
+  lcdDrawText(FW, y, "Sergio de Falco", SMLSIZE);
+  y += FH;
+  lcdDrawText(FW, y, STR_TBS_HW_REV ": ", SMLSIZE);
+  lcdDrawNumber(lcdNextPos, y, hardwareOptions.pcbrev, SMLSIZE);
+  y += FH;
+#elif defined(RADIO_MAMBO)
+  // no line of its own on the 64 pixel display
+  lcdDrawText(LCD_W - 7 * FWNUM, y - FH - 1, STR_TBS_HW_REV, SMLSIZE | RIGHT);
+  lcdDrawNumber(LCD_W - FWNUM, y - FH - 1, hardwareOptions.pcbrev, SMLSIZE | RIGHT);
+#endif
+
+#if defined(PCBTARANIS)
+#if defined(RADIO_MAMBO) && !defined(SIMU)
+  // two of the three items fit on the 64 pixel display
+  if (menuVerticalPosition != ITEM_RADIO_FLASH_BACKUP)
+#endif
+  {
+    lcdDrawText(INDENT_WIDTH, y, STR_FIRMWARE_OPTIONS, menuVerticalPosition == ITEM_RADIO_FIRMWARE_OPTIONS ? INVERS : 0);
+    y += FH;
+  }
   if (menuVerticalPosition == ITEM_RADIO_FIRMWARE_OPTIONS && event == EVT_KEY_BREAK(KEY_ENTER)) {
     s_editMode = EDIT_SELECT_FIELD;
     pushMenu(menuRadioFirmwareOptions);
@@ -284,6 +332,14 @@ void menuRadioVersion(event_t event)
   if (menuVerticalPosition == ITEM_RADIO_MODULES_VERSION && event == EVT_KEY_BREAK(KEY_ENTER)) {
     s_editMode = EDIT_SELECT_FIELD;
     pushMenu(menuRadioModulesVersion);
+  }
+#endif
+
+#if defined(RADIO_FAMILY_TBS) && !defined(SIMU)
+  lcdDrawText(INDENT_WIDTH, y, STR_TBS_SAVE_FLASH, menuVerticalPosition == ITEM_RADIO_FLASH_BACKUP ? INVERS : 0);
+  y += FH;
+  if (menuVerticalPosition == ITEM_RADIO_FLASH_BACKUP && event == EVT_KEY_BREAK(KEY_ENTER)) {
+    runFlashBackup();
   }
 #endif
 }

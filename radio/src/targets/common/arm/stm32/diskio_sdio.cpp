@@ -17,6 +17,9 @@
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
+ *
+ * Modified for the TBS Tango 2, Copyright (C) 2026 Sergio de Falco
+ *   (changes 2026-11, see the git history)
  */
 
 
@@ -141,6 +144,7 @@ struct {
 #endif
 
 #define BLOCK_SIZE FF_MAX_SS
+
 #if defined(RADIO_PA01)
   #define SD_TIMEOUT 1000 /* 1000ms */
 #else
@@ -467,7 +471,7 @@ static DRESULT _read_dma(BYTE* buff, DWORD sector, UINT count)
   return RES_OK;
 }
 
-static DRESULT sdio_read(BYTE lun, BYTE * buff, DWORD sector, UINT count)
+static DRESULT sdio_read_raw(BYTE lun, BYTE * buff, DWORD sector, UINT count)
 {
   DRESULT res = RES_OK;
 
@@ -524,7 +528,7 @@ static DRESULT _write_dma(const BYTE *buff, DWORD sector, UINT count)
   return RES_OK;
 }
 
-static DRESULT sdio_write(BYTE lun, const BYTE *buff, DWORD sector, UINT count)
+static DRESULT sdio_write_raw(BYTE lun, const BYTE *buff, DWORD sector, UINT count)
 {
   DRESULT res = RES_OK;
 
@@ -589,6 +593,10 @@ static DRESULT sdio_get_block_size(DWORD* block_size)
   return res;
 }
 
+#if defined(RADIO_FAMILY_TBS)
+static void sdio_recover();
+#endif
+
 DRESULT sdio_ioctl(BYTE lun, BYTE ctrl, void *buff)
 {
   DRESULT res = RES_OK;
@@ -607,7 +615,22 @@ DRESULT sdio_ioctl(BYTE lun, BYTE ctrl, void *buff)
 
     case CTRL_SYNC:
       /* Complete pending write process */
+#if defined(RADIO_FAMILY_TBS)
+      {
+        // Bounded: after the PC drops the disk without ejecting it (cable pulled in USB storage mode) the
+        // card can stay out of the transfer state for good and this loop never ended, freezing the menus
+        // task at the first f_close()/f_sync() after the USB session.
+        uint32_t t = HAL_GetTick();
+        while (sdio_check_card_state() == SD_TRANSFER_BUSY) {
+          if (HAL_GetTick() - t > SD_TIMEOUT) {
+            sdio_recover();
+            break;
+          }
+        }
+      }
+#else
       while (sdio_check_card_state() == SD_TRANSFER_BUSY);
+#endif
       break;
 
     default:
@@ -616,6 +639,41 @@ DRESULT sdio_ioctl(BYTE lun, BYTE ctrl, void *buff)
 
   return res;
 }
+#if defined(RADIO_FAMILY_TBS)
+// After a failed transfer (RX overrun, timeout, error callback...) the card can be left in
+// the middle of a data transfer and every following request fails ("card state" errors, 611 in a
+// row measured on the radio, the PC then drops the disk). Stop the transfer (CMD12, SDIO and DMA
+// reset) and, if the card is not back in the transfer state, initialise it again. The host
+// retries the request.
+static void sdio_recover()
+{
+  HAL_SD_Abort(&sdio);
+  uint32_t t = HAL_GetTick();
+  while (HAL_GetTick() - t < 200) {
+    if (HAL_SD_GetCardState(&sdio) == HAL_SD_CARD_TRANSFER) return;
+  }
+  sdio_initialize(0);
+}
+#endif
+
+static DRESULT sdio_read(BYTE lun, BYTE * buff, DWORD sector, UINT count)
+{
+  DRESULT r = sdio_read_raw(lun, buff, sector, count);
+#if defined(RADIO_FAMILY_TBS)
+  if (r != RES_OK) sdio_recover();
+#endif
+  return r;
+}
+
+static DRESULT sdio_write(BYTE lun, const BYTE *buff, DWORD sector, UINT count)
+{
+  DRESULT r = sdio_write_raw(lun, buff, sector, count);
+#if defined(RADIO_FAMILY_TBS)
+  if (r != RES_OK) sdio_recover();
+#endif
+  return r;
+}
+
 const diskio_driver_t sdio_diskio_driver = {
   .initialize = sdio_initialize,
   .status = sdio_status,

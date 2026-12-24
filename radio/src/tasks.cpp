@@ -17,6 +17,9 @@
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
+ *
+ * Modified for the TBS Tango 2, Copyright (C) 2026 Sergio de Falco
+ *   (changes 2026-06 .. 2026-11, see the git history)
  */
 
 #include "debug.h"
@@ -41,6 +44,10 @@
 #include "startup_shutdown.h"
 #endif
 
+#if defined(RADIO_FAMILY_TBS)
+#include "targets/tango2/crossfire_driver.h"
+#endif
+
 task_handle_t menusTaskId;
 TASK_DEFINE_STACK(menusStack, MENUS_STACK_SIZE);
 
@@ -61,6 +68,13 @@ __attribute__((weak)) void customShutdownActions() {}
 
 static void menusTask()
 {
+#if defined(RADIO_FAMILY_TBS) && !defined(SIMU)
+  // Start the TBS crossfire co-processor task as soon as the FreeRTOS scheduler runs, as
+  // FreedomTX does (it starts the blob in boardInit): the status LED comes on early and the
+  // stick values are valid for the startup checks (throttle warning).
+  crossfireTaskStart();
+#endif
+
   edgeTxInit();
 
   mixerTaskInit();
@@ -97,12 +111,22 @@ static void menusTask()
 #endif
     PERF_STOP(UI);
 
+#if defined(RADIO_FAMILY_TBS) && !defined(SIMU)
+    crossfireServiceLoop();
+#endif
+
     sleep_until(&next_tick, MENU_TASK_PERIOD);
     resetForcePowerOffRequest();
   }
 
 #if defined(PCBX9E)
   toplcdOff();
+#endif
+
+#if defined(RADIO_FAMILY_TBS) && !defined(SIMU)
+  // edgeTxClose() unmounts the SD card, and the blob saves its configuration through it
+  // (FreedomTX does this before closing too).
+  crossfireSaveConfig();
 #endif
 
 #if !defined(PWR_BUTTON_MANAGED)

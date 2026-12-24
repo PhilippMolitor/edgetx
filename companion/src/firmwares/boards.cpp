@@ -181,6 +181,10 @@ uint32_t Boards::getFourCC(Type board)
       return 0x4E78746F;
     case BOARD_SENDUWING_H17:
       return 0x5078746F;
+    case BOARD_TBS_TANGO2:
+      return 0x5478746F;
+    case BOARD_TBS_MAMBO:
+      return 0x5578746F;
     default:
       return 0;
   }
@@ -223,6 +227,8 @@ int Boards::getEEpromSize(Board::Type board)
     case BOARD_RADIOMASTER_GX12:
     case BOARD_HELLORADIOSKY_V14:
     case BOARD_HELLORADIOSKY_V14LCD:
+    case BOARD_TBS_MAMBO:
+    case BOARD_TBS_TANGO2:
       return EESIZE_TARANIS;
     case BOARD_UNKNOWN:
       return EESIZE_MAX;
@@ -296,6 +302,8 @@ int Boards::getFlashSize(Type board)
     case BOARD_RADIOMASTER_GX12:
     case BOARD_RADIOMASTER_BOXER:
     case BOARD_RADIOMASTER_MT12:
+    case BOARD_TBS_MAMBO:
+    case BOARD_TBS_TANGO2:
       return FSIZE_1MB;
     case BOARD_HORUS_X12S:
     case BOARD_X10:
@@ -386,10 +394,14 @@ int Boards::getCapability(Board::Type board, Board::Capability capability)
       return IS_FAMILY_HORUS_OR_T16(board) || IS_JUMPER_TPRO(board) ||
              IS_RADIOMASTER_BOXER(board) || IS_RADIOMASTER_MT12(board) ||
              IS_RADIOMASTER_POCKET(board) || IS_RADIOMASTER_TX12_MK2(board) ||
-             IS_RADIOMASTER_ZORRO(board) || IS_BETAFPV_N14(board);
+             IS_RADIOMASTER_ZORRO(board) || IS_BETAFPV_N14(board) ||
+             IS_FAMILY_TBS(board);
 
     case MaxContrast:
-      if (getCapability(board, LcdOLED))
+      if (IS_TBS_MAMBO(board))
+        return 255;
+      // the Tango 2 is an OLED radio, but its firmware keeps the 10..30 range
+      if (getCapability(board, LcdOLED) && !IS_TBS_TANGO2(board))
         return 254;
       else if (IS_TARANIS_SMALL(board))
         return 30;
@@ -400,7 +412,9 @@ int Boards::getCapability(Board::Type board, Board::Capability capability)
       return 23;
 
     case MinContrast:
-      if (getCapability(board, LcdOLED))
+      if (IS_TBS_MAMBO(board))
+        return 0;
+      if (getCapability(board, LcdOLED) && !IS_TBS_TANGO2(board))
         return 2;
       else if (IS_TARANIS_X9(board))
         return 0;
@@ -423,7 +437,7 @@ int Boards::getCapability(Board::Type board, Board::Capability capability)
               IS_FLYSKY_PA01(board) || IS_FLYSKY_ST16(board) ||
               IS_RADIOMASTER_TX16SMK3(board) || IS_IFLIGHT_C14(board) ||
               IS_RADIOMASTER_GX15(board) || IS_RADIOMASTER_GX10(board) || IS_SENDUWING_H17(board) ||
-              IS_BETAFPV_N14(board));
+              IS_BETAFPV_N14(board) || IS_FAMILY_TBS(board));
 
     default:
       return getBoardJson(board)->getCapability(capability);
@@ -504,7 +518,7 @@ StringTagMappingTable Boards::getLegacyAnalogsLookupTable(Board::Type board)
     tbl.insert(tbl.end(), {
                               {tr("P1").toStdString(), "P1"},
                           });
-  } else if ((IS_TARANIS_SMALL(board) && !IS_JUMPER_TLITE(board) && !IS_JUMPER_T20(board)) || IS_FLYSKY_NV14(board) || IS_FLYSKY_EL18(board)) {
+  } else if ((IS_TARANIS_SMALL(board) && !IS_JUMPER_TLITE(board) && !IS_JUMPER_T20(board) && !IS_TBS_TANGO2(board)) || IS_FLYSKY_NV14(board) || IS_FLYSKY_EL18(board)) {
     tbl.insert(tbl.end(), {
                               {tr("P1").toStdString(), "POT1"},
                               {tr("P2").toStdString(), "POT2"},
@@ -712,6 +726,10 @@ QString Boards::getBoardName(Board::Type board)
       return "HelloRadioSky V15";
     case BOARD_HELLORADIOSKY_V16:
       return "HelloRadioSky V16";
+    case BOARD_TBS_TANGO2:
+      return "TBS Tango 2";
+    case BOARD_TBS_MAMBO:
+      return "TBS Mambo";
     default:
       return CPN_STR_UNKNOWN_ITEM;
   }
@@ -773,7 +791,7 @@ QList<int> Boards::getSupportedInternalModules(Board::Type board)
              IS_JUMPER_T18H7(board) || IS_JUMPER_T22(board) ||
              IS_RADIOMASTER_GX10(board) || IS_RADIOMASTER_GX15(board) ||
              IS_RADIOMASTER_TX15(board) || IS_RADIOMASTER_TX16SMK3(board) ||
-             IS_SENDUWING_H17(board)) {
+             IS_SENDUWING_H17(board) || IS_FAMILY_TBS(board)) {
     modules.append((int)MODULE_TYPE_CROSSFIRE);
   } else if (IS_FAMILY_HORUS_OR_T16(board) || IS_FAMILY_T12(board) ||
              (IS_TARANIS_SMALL(board) && IS_ACCESS_RADIO(board))) {
@@ -855,6 +873,8 @@ int Boards::getDefaultInternalModules(Board::Type board)
   case BOARD_RADIOMASTER_POCKET:
   case BOARD_RADIOMASTER_TX12_MK2:
   case BOARD_RADIOMASTER_ZORRO:
+  case BOARD_TBS_MAMBO:
+  case BOARD_TBS_TANGO2:
     return (int)MODULE_TYPE_CROSSFIRE;
 
   case BOARD_FLYSKY_NV14:
@@ -947,6 +967,10 @@ void Boards::getBattRange(Board::Type board, int& vmin, int& vmax, unsigned int&
       break;
     case BOARD_IFLIGHT_COMMANDO8:
       BR(30, 42, 32)
+      break;
+    case BOARD_TBS_MAMBO:
+    case BOARD_TBS_TANGO2:
+      BR(33, 42, 34)
       break;
   }
 }

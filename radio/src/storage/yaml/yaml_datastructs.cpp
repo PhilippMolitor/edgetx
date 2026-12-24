@@ -83,6 +83,9 @@
    #include "yaml_datastructs_gx12.cpp"
  #elif defined(RADIO_COMMANDO8) || defined(RADIO_LR3PRO) || defined(RADIO_T8) || defined(RADIO_T12) || defined(RADIO_TLITE)
   #include "yaml_datastructs_xlite.cpp"
+ #elif defined(RADIO_MAMBO)
+  // as 128x64, without the status LED settings
+  #include "yaml_datastructs_mambo.cpp"
  #else
   #include "yaml_datastructs_128x64.cpp"
  #endif

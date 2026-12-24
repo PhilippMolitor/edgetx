@@ -139,15 +139,16 @@ void LcdWidget::doPaint(QPainter &p)
 
   // lcdDepth == 4
   int bgR = bg.red(), bgG = bg.green(), bgB = bg.blue();
+  int fgR = fgDefaultColor.red(), fgG = fgDefaultColor.green(), fgB = fgDefaultColor.blue();
   QImage img(lcdWidth, lcdHeight, QImage::Format_RGB32);
   for (int y = 0; y < lcdHeight; y++) {
     QRgb* line = (QRgb*)img.scanLine(y);
     uint16_t idx = (y / 2) * lcdWidth;
     for (int x = 0; x < lcdWidth; x++, idx++) {
       uint8_t z = (y & 1) ? (localBuf[idx] >> 4) : (localBuf[idx] & 0x0F);
-      line[x] = qRgb(bgR - (z * bgR) / 15,
-                      bgG - (z * bgG) / 15,
-                      bgB - (z * bgB) / 15);
+      line[x] = qRgb(bgR + (z * (fgR - bgR)) / 15,
+                      bgG + (z * (fgG - bgG)) / 15,
+                      bgB + (z * (fgB - bgB)) / 15);
     }
   }
   p.drawImage(QRect(0, 0, 2 * lcdWidth, 2 * lcdHeight), img);

@@ -65,6 +65,17 @@ void setDefaultMixes()
     mix->weight = 100;
     mix->srcRaw = i+1;
   }
+#if defined(RADIO_MAMBO)
+  // Switches on the channels after the sticks, as FreedomTX: the Tracer
+  // firmware (6.17) sends no channels to the receiver before one of CH5 to CH8
+  // has left its centre. Found by LeoH2K in his port.
+  for (int i = 0; i < switchGetMaxSwitches(); i++) {
+    MixData * mix = mixAddress(max_sticks + i);
+    mix->destCh = max_sticks + i;
+    mix->weight = 100;
+    mix->srcRaw = MIXSRC_FIRST_SWITCH + i;
+  }
+#endif
   storageDirty(EE_MODEL);
 }
 

@@ -78,3 +78,35 @@ constexpr int g_use_plural2 = USE_PLURAL2;
 #define CHAR_CURVE      "\302\226"
 
 // ACCESS STUFF
+
+#if defined(RADIO_FAMILY_TBS)
+// TBS Tango 2 and Mambo only: English in every language
+constexpr char STR_USB_AGENT[] =        "USB Agent (HID)";  // compared by address
+
+#define STR_TBS_DOWNLOAD                "DOWNLOAD"
+#define STR_TBS_UPDATE_RF               "UPDATE CROSSFIRE"
+#define STR_TBS_HW_REV                  "HW Rev"
+#define STR_TBS_SAVE_FLASH              "Save flash to SD"
+#define STR_TBS_BACKUP_FAILED           "Backup failed"
+#define STR_TBS_BACKUP_OK               "Backup OK, RDP %u"
+
+// Hall stick calibration
+#define STR_HALL_STANDARD_ONLY          "[MENU] standard only"
+#define STR_HALL_LEFT                   "LEFT"
+#define STR_HALL_BOTH                   "BOTH"
+#define STR_HALL_RIGHT                  "RIGHT"
+#define STR_HALL_CENTER                 "HOLD STICK AT CENTER"
+#define STR_HALL_MIDDLE_RIGHT           "HOLD AT MIDDLE RIGHT"
+#define STR_HALL_TOP_RIGHT              "HOLD AT TOP RIGHT"
+#define STR_HALL_TOP_MIDDLE             "HOLD AT TOP MIDDLE"
+#define STR_HALL_TOP_LEFT               "HOLD AT TOP LEFT"
+#define STR_HALL_MIDDLE_LEFT            "HOLD AT MIDDLE LEFT"
+#define STR_HALL_BOTTOM_LEFT            "HOLD AT BOTTOM LEFT"
+#define STR_HALL_BOTTOM_MIDDLE          "HOLD AT BOTTOM MIDDLE"
+#define STR_HALL_BOTTOM_RIGHT           "HOLD AT BOTTOM RIGHT"
+#define STR_HALL_CALCULATING            "CALCULATING CONSTANTS"
+#define STR_HALL_RELEASE                "RELEASE THE STICK"
+#define STR_HALL_MOVE                   "MOVE IN \"+\" PATTERN"
+#define STR_HALL_END_STOPS              "TO THE END STOPS"
+#define STR_HALL_TURN_POTS              "AND TURN THE POTS"
+#endif

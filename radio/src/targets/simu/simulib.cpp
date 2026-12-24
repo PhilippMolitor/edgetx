@@ -362,13 +362,7 @@ uint32_t simuLcdGetHeight()
 
 uint32_t simuLcdGetDepth()
 {
-#if defined(COLORLCD)
-  return 16;
-#elif LCD_W == 212
-  return 4;
-#else
-  return 1;
-#endif
+  return LCD_DEPTH;
 }
 
 #if !defined(COLORLCD)
