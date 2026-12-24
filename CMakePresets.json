@@ -369,6 +369,12 @@
       "displayName": "TBS Tango 2",
       "inherits": "firmware",
       "cacheVariables": { "PCB": "TANGO2" }
+    },
+    {
+      "name": "mambo",
+      "displayName": "TBS Mambo",
+      "inherits": "firmware",
+      "cacheVariables": { "PCB": "MAMBO" }
     }
   ],
   "buildPresets": [

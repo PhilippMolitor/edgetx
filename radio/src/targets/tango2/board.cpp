@@ -40,7 +40,7 @@
 #include "debug.h"
 #include "rtc.h"
 
-#if defined(RADIO_TANGO2) && !defined(BOOT)
+#if defined(RADIO_FAMILY_TBS) && !defined(BOOT)
 #include "crossfire_driver.h"
 #include "tango2_log.h"
 #include "fw_version.h"
@@ -180,8 +180,34 @@ static void chargingTick()
   if (get_tmr10ms() != t0) tickWorks = true;
 }
 
+#if !defined(LED_STRIP_GPIO)
+// No LED to tell the charging state (Mambo): show it on the display, as FreedomTX
+static void drawCharging(bool charging)
+{
+  static uint8_t bars = 0;
+  bars = charging ? (bars % 4) + 1 : 4;
+
+  constexpr coord_t w = 60, h = 28;
+  constexpr coord_t x = (LCD_W - w) / 2, y = 10;
+  lcdClear();
+  lcdDrawRect(x, y, w, h);
+  lcdDrawSolidFilledRect(x + w, y + 8, 4, h - 16);
+  for (uint8_t i = 0; i < bars; i++)
+    lcdDrawSolidFilledRect(x + 3 + i * 14, y + 3, 12, h - 6);
+  lcdDrawText(LCD_W / 2, y + h + 6, charging ? "CHARGING" : "CHARGED", CENTERED);
+  lcdRefresh();
+}
+#endif
+
 static void powerOffCharging(bool waitRelease)
 {
+#if !defined(LED_STRIP_GPIO)
+  constexpr uint32_t DRAW_PERIOD = 50;      // 500 ms
+  constexpr uint32_t BACKLIGHT_TIME = 1000; // 10 s
+  const uint32_t start = get_tmr10ms();
+  uint32_t lastDraw = start - DRAW_PERIOD;
+  backlightFullOn();
+#endif
   uint8_t pressedCnt = 0;
   // Charging LED as FreedomTX runPwrOffCharging(): red while charging, green once the
   // charger reports "done" for CHARGING_TO_CHARGED_DELAY (5 s).
@@ -198,6 +224,13 @@ static void powerOffCharging(bool waitRelease)
       tango2LedColour(0, 25, 0);
       ledState = LED_GREEN;
     }
+#if !defined(LED_STRIP_GPIO)
+    if (get_tmr10ms() - lastDraw >= DRAW_PERIOD) {
+      lastDraw = get_tmr10ms();
+      drawCharging(ledState != LED_GREEN);
+      if (lastDraw - start >= BACKLIGHT_TIME) BACKLIGHT_DISABLE();
+    }
+#endif
     pressedCnt = pwrPressed() ? pressedCnt + 1 : 0;
     if (pressedCnt >= 30) {         // about 300 ms, as FreedomTX (3 x 100 ms)
       // wait for release so the startup does not see a "power off" press
@@ -209,6 +242,10 @@ static void powerOffCharging(bool waitRelease)
   }
 
   // USB removed while "off": really power down
+#if !defined(LED_STRIP_GPIO)
+  BACKLIGHT_DISABLE();
+  lcdOff();
+#endif
   pwrOff();
   __disable_irq();
   while (1) WDG_RESET();
@@ -242,7 +279,7 @@ static uint32_t firmwareId()
 }
 #endif
 
-#if defined(RADIO_TANGO2) && !defined(BOOT)
+#if defined(RADIO_FAMILY_TBS) && !defined(BOOT)
 static etx_hal_adc_driver_t tango2AdcDriver;
 static void tango2AdcWait()
 {
@@ -379,9 +416,9 @@ void boardInit()
 
   {
     // Revision from the HW_ID the TBS bootloader wrote to backup SRAM index 4 (HW_ID_RADIO):
-    // 0x0004000R, R = board revision. Anything else stays "unknown" (0).
+    // 0x0004000R (Tango 2) or 0x0004100R (Mambo), R = board revision. Anything else stays "unknown" (0).
     uint32_t hwId = bkpRead(4);
-    hardwareOptions.pcbrev = ((hwId & ~0xFFu) == 0x00040000u) ? (hwId & 0x0F) : PCBREV_Tango2_Unknown;
+    hardwareOptions.pcbrev = ((hwId & ~0xFFu) == TBS_HW_ID_RADIO) ? (hwId & 0x0F) : 0;
   }
 #endif
   boardInitModulePorts();
@@ -390,9 +427,13 @@ void boardInit()
 
 #if defined(ROTARY_ENCODER_NAVIGATION)
   rotaryEncoderInit();
+#if defined(ROTARY_ENCODER_POLLING)
+  // B has no interrupt of its own: its EXTI line belongs to the blob
+  rotaryEncoderStartPolling();
+#endif
 #endif
 
-#if defined(RADIO_TANGO2) && !defined(BOOT)
+#if defined(RADIO_FAMILY_TBS) && !defined(BOOT)
   // The stick inputs have no ADC channel: the values come from the Crossfire blob. Feed them
   // into the pipeline at the end of every ADC read, so they are valid also in the startup
   // checks (throttle warning) which run before the mixer task.
@@ -458,7 +499,9 @@ void boardInit()
       delay_ms(10);
     }
     if (usbPlugged()) {
+#if defined(LED_STRIP_GPIO)
       lcdOff();
+#endif
       // key still held on return: the normal startup animation follows, as after a cold start
       powerOffCharging(false);
       chargeBoot = true;
@@ -474,7 +517,9 @@ void boardInit()
       delay_ms(10);
     }
     if (usbPlugged()) {
+#if defined(LED_STRIP_GPIO)
       lcdOff();
+#endif
       powerOffCharging(false);
     }
   }
@@ -483,7 +528,7 @@ void boardInit()
 
 #endif // !BOOT
 
-#if defined(PWR_BUTTON_PRESS) && !defined(BOOT) && !defined(SIMU)
+#if defined(LED_STRIP_GPIO) && defined(PWR_BUTTON_PRESS) && !defined(BOOT) && !defined(SIMU)
 // Status LED, stock EdgeTX logic (STATUS_LEDS, colours per phase in Radio Setup). The LED is the
 // blob's WS2812, so EdgeTX's ledRed()/ledGreen()/ledBlue() only remember the colour and it is shown
 // (tango2LedHold, which cuts the blob's frames) when the LED is ours:
@@ -583,12 +628,12 @@ void tango2LedAlertEnd()
 
 void boardOff()
 {
-#if defined(LED_STRIP_GPIO) && !defined(BOOT) && !defined(RADIO_TANGO2)
+#if defined(LED_STRIP_GPIO) && !defined(BOOT) && !defined(RADIO_FAMILY_TBS)
   rgbLedStop();
   rgbLedClearAll();
 #endif
 
-#if !defined(RADIO_TANGO2) || defined(BOOT)
+#if !OLED_SCREEN || defined(BOOT)
   // On the Tango 2 the OLED "backlight" is the panel itself. FreedomTX switches it off (BACKLIGHT_DISABLE, then
   // only the steady LED tells the user to release the key): done below with lcdOff(), after the sleep icon
   // has been drawn, once the blob is stopped.
@@ -600,7 +645,7 @@ void boardOff()
   T2LOG_TIME("boardOff");
 #endif
 
-#if defined(RADIO_TANGO2) && !defined(BOOT)
+#if defined(RADIO_FAMILY_TBS) && !defined(BOOT)
   // Stop the Crossfire (config saved, RF off) BEFORE waiting for the power button release, as FreedomTX
   // does (boardOff in targets/tbs/board.cpp); stock EdgeTX has no such blob. While the button is still held
   // the LED shows the blob's steady "yellow" (state 3, (255,128,0) >> 2): it tells the user to release the
@@ -625,11 +670,11 @@ void boardOff()
 #endif
 #endif
 
-#if defined(RADIO_TANGO2) && !defined(BOOT)
+#if defined(RADIO_FAMILY_TBS) && !defined(BOOT)
   tango2LedColour(0, 0, 0);
 #endif
 
-#if defined(RADIO_TANGO2) && !defined(BOOT)
+#if defined(RADIO_FAMILY_TBS) && !defined(BOOT)
   // Must run while the scheduler is alive so the blob task can handle the flag.
   T2LOG("boardOff: power cut next");
   T2LOG_TIME("power cut");

@@ -476,7 +476,7 @@ void lockFlash() { stm32_flash_lock(); }
 
 bool flashWrite(uint32_t* address, const uint32_t* buffer)
 {
-#if defined(RADIO_TANGO2)
+#if defined(RADIO_FAMILY_TBS)
   // Protect TBS bootloader (0x08000000-0x0800BFFF, sectors 0-2) and
   // Crossfire blob (0x080C0000-0x080FFFFF, sectors 10-11).
   if ((uintptr_t)address < 0x0800C000u || (uintptr_t)address >= 0x080C0000u)

@@ -17,6 +17,11 @@
 
 #include "hal_settings.h"
 
+#if defined(RADIO_MAMBO)
+// The Mambo shares this target, not its wiring
+#include "../mambo/hal.h"
+#else
+
 // CPU and peripheral clock frequencies (CPU_FREQ, PERI1/2_FREQUENCY, TIMER_MULT_APB1/2) and the
 // millisecond and mixer scheduler timers now come from the generated hal_settings.h
 // (hw_defs/tango2.json, "timers"). STM32F407 at 168 MHz (PLL_M=4, PLL_N=168, P=2, HSE=8 MHz).
@@ -305,3 +310,5 @@
 // S.Port max baudrate  [VERIFIED: freedomtx hal.h SPORT_MAX_BAUDRATE]
 // ---------------------------------------------------------------------------
 #define SPORT_MAX_BAUDRATE               400000
+
+#endif // RADIO_MAMBO

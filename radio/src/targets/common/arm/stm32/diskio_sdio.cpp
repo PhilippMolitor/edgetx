@@ -42,7 +42,7 @@
 
 // #include "delays_driver.h"
 #include "debug.h"
-#if defined(RADIO_TANGO2)
+#if defined(RADIO_FAMILY_TBS)
 #include "tango2_log.h"
 #endif
 
@@ -596,7 +596,7 @@ static DRESULT sdio_get_block_size(DWORD* block_size)
   return res;
 }
 
-#if defined(RADIO_TANGO2)
+#if defined(RADIO_FAMILY_TBS)
 static void sdio_recover();
 #endif
 
@@ -618,7 +618,7 @@ DRESULT sdio_ioctl(BYTE lun, BYTE ctrl, void *buff)
 
     case CTRL_SYNC:
       /* Complete pending write process */
-#if defined(RADIO_TANGO2)
+#if defined(RADIO_FAMILY_TBS)
       {
         // Bounded: after the PC drops the disk without ejecting it (cable pulled in USB storage mode) the
         // card can stay out of the transfer state for good and this loop never ended, freezing the menus
@@ -642,7 +642,7 @@ DRESULT sdio_ioctl(BYTE lun, BYTE ctrl, void *buff)
 
   return res;
 }
-#if defined(RADIO_TANGO2)
+#if defined(RADIO_FAMILY_TBS)
 // After a failed transfer (RX overrun, timeout, error callback...) the card can be left in
 // the middle of a data transfer and every following request fails ("card state" errors, 611 in a
 // row measured on the radio, the PC then drops the disk). Stop the transfer (CMD12, SDIO and DMA
@@ -663,7 +663,7 @@ static void sdio_recover()
 static DRESULT sdio_read(BYTE lun, BYTE * buff, DWORD sector, UINT count)
 {
   DRESULT r = sdio_read_raw(lun, buff, sector, count);
-#if defined(RADIO_TANGO2)
+#if defined(RADIO_FAMILY_TBS)
   if (r != RES_OK) sdio_recover();
 #endif
   return r;
@@ -672,7 +672,7 @@ static DRESULT sdio_read(BYTE lun, BYTE * buff, DWORD sector, UINT count)
 static DRESULT sdio_write(BYTE lun, const BYTE *buff, DWORD sector, UINT count)
 {
   DRESULT r = sdio_write_raw(lun, buff, sector, count);
-#if defined(RADIO_TANGO2)
+#if defined(RADIO_FAMILY_TBS)
   if (r != RES_OK) sdio_recover();
 #endif
   return r;

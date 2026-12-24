@@ -1,3 +1,6 @@
+# TBS Tango 2, and the TBS Mambo: the same MCU, memory map, bootloader and
+# closed RF firmware running as a task. What differs is the wiring
+# (targets/mambo/hal.h), the display and the trims.
 option(DISK_CACHE "Enable SD card disk cache" OFF)
 option(SHUTDOWN_CONFIRMATION "Shutdown confirmation" OFF)
 option(LCD_DUAL_BUFFER "Dual LCD Buffer" OFF)
@@ -30,13 +33,22 @@ set(USB_CHARGER YES)
 set(SDCARD YES)
 set(EEPROM SDCARD)
 set(TARGET_DIR tango2)
-set(FLAVOUR tango2)
+if(PCB STREQUAL MAMBO)
+  set(FLAVOUR mambo)
+else()
+  set(FLAVOUR tango2)
+endif()
 
 # PCBTARANIS + PCBX7: FreedomTX itself defines these for the TBS target,
 # so EdgeTX GUI, bitmaps, and navigation code are already compatible.
 add_definitions(-DPCBTARANIS)
 add_definitions(-DPCBX7)
-add_definitions(-DRADIO_TANGO2)
+add_definitions(-DRADIO_FAMILY_TBS)
+if(PCB STREQUAL MAMBO)
+  add_definitions(-DRADIO_MAMBO)
+else()
+  add_definitions(-DRADIO_TANGO2)
+endif()
 
 # Chip family defines expected by EdgeTX STM32F4 common code
 add_definitions(-DSTM32F407xx)
@@ -54,8 +66,14 @@ add_definitions(-DENABLE_ROTARY_INVERSE)
 
 # Hall-effect stick calibration (from FreedomTX: set(RADIO_CALIBRATION_HALL YES))
 add_definitions(-DRADIO_CALIBRATION_HALL)
-# The rotary encoder also edits the trims (no trim keys on the radio)
-add_definitions(-DUSE_ROTARY_TRIMS)
+if(PCB STREQUAL MAMBO)
+  # Phase B is on EXTI line 10, which belongs to the RF firmware: the timer
+  # samples both phases
+  add_definitions(-DROTARY_ENCODER_POLLING)
+else()
+  # The rotary encoder also edits the trims (no trim keys on the radio)
+  add_definitions(-DUSE_ROTARY_TRIMS)
+endif()
 
 # Third USB mode "USB Serial (VCP)" always on (owner's decision, 2026-11-01). Forced so that a stale
 # or explicit -DUSB_SERIAL=OFF in the CMake cache cannot drop it. Windows needs the usbser driver.
@@ -109,7 +127,11 @@ set(BITMAPS_DIR 128x64)
 set(NAVIGATION_TYPE x7)
 set(BITMAPS_TARGET 9x_bitmaps)
 set(FONTS_TARGET 9x_fonts_1bit)
-set(LCD_DRIVER lcd_driver_spi.cpp)
+if(PCB STREQUAL MAMBO)
+  set(LCD_DRIVER ../mambo/lcd_driver_spi.cpp)
+else()
+  set(LCD_DRIVER lcd_driver_spi.cpp)
+endif()
 set(GVAR_SCREEN model_gvars.cpp)
 
 set(PPM_LIMITS_SYMETRICAL YES)
@@ -118,7 +140,9 @@ set(USE_RTC_CLOCK YES)
 # The Taranis CMake turns USE_RTC_CLOCK into -DRTCLOCK; this target has its own CMakeLists, so
 # do it here (Date/Time in Radio Setup, clock on the main screen, rtcInit(), file timestamps).
 add_definitions(-DRTCLOCK)
-set(RGBLEDS YES)
+if(PCB STREQUAL TANGO2)
+  set(RGBLEDS YES)
+endif()
 
 # Reuse existing common GUI sources (same set as FreedomTX tbs/CMakeLists.txt)
 set(GUI_SRC ${GUI_SRC}
@@ -179,6 +203,10 @@ add_library(board OBJECT EXCLUDE_FROM_ALL
 )
 set(FIRMWARE_SRC ${FIRMWARE_SRC} $<TARGET_OBJECTS:board>)
 
+if(PCB STREQUAL MAMBO)
+  target_sources(board PRIVATE targets/mambo/trims.cpp)
+endif()
+
 if(USB_CHARGER)
   target_sources(board PRIVATE ${TARGET_SRC_DIR}/usb_charger_driver.cpp)
 endif()
@@ -186,6 +214,8 @@ endif()
 # Crossfire co-processor driver — firmware only (needs FreeRTOS, not in bootloader)
 if(INTERNAL_MODULE_CRSF)
   target_sources(board PRIVATE ${TARGET_SRC_DIR}/crossfire_driver.cpp)
+  # crossfire_driver.cpp owns SysTick_Handler (see FreeRTOSConfig.h): define it only together with the driver
+  add_definitions(-DTBS_BLOB_SYSTICK_GUARD)
   target_sources(board PRIVATE ${TARGET_SRC_DIR}/crossfire_sd.cpp)
   target_sources(board PRIVATE ${TARGET_SRC_DIR}/agent_usb.cpp)
   target_sources(board PRIVATE ${TARGET_SRC_DIR}/tango2_log.cpp)

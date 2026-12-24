@@ -55,7 +55,7 @@ void menuCommonCalibOptions(event_t event)
 
 #include "crossfire_driver.h"
 
-// Hall sticks of the Tango 2 (as FreedomTX radio_calibration_hall.cpp, same protocol with the
+// Hall sticks of the TBS radios (as FreedomTX radio_calibration_hall.cpp, same protocol with the
 // blob): 1) choose the gimbal, 2) hold the stick at 9 points for 3 s each while the blob
 // measures them, 3) the blob computes its correction, 4) the usual EdgeTX centre / min-max /
 // store steps. MENU at the start skips the 9 points and does only the standard calibration.
@@ -201,7 +201,8 @@ void menuCommonCalib(event_t event)
       crossfireSetStickState(BLOB_STICKS_RUNNING);
       // as FreedomTX: along the axes only (a "+"), no corners, or the end stops are read too high
       lcdDrawText(LCD_W/2, MENU_HEADER_HEIGHT, "MOVE IN \"+\" PATTERN", INVERS|CENTERED);
-      lcdDrawText(LCD_W/2, MENU_HEADER_HEIGHT+FH, "TO THE END STOPS", CENTERED);
+      lcdDrawText(LCD_W/2, MENU_HEADER_HEIGHT+FH,
+                  adcGetMaxInputs(ADC_INPUT_FLEX) > 0 ? "AND TURN THE POTS" : "TO THE END STOPS", CENTERED);
       lcdDrawText(LCD_W/2, MENU_HEADER_HEIGHT+2*FH, STR_MENUWHENDONE, CENTERED);
       adcCalibSetMinMax();
       break;

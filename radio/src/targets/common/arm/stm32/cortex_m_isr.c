@@ -75,7 +75,7 @@ typedef struct __attribute__((packed)) ContextStateFrame {
 
 __attribute__((optimize("O0")))
 void hard_fault_handler_c(sContextStateFrame *frame) {
-#if defined(RADIO_TANGO2) && !defined(BOOT)
+#if defined(RADIO_FAMILY_TBS) && !defined(BOOT)
   extern void tango2DbgFaultC(unsigned pc, unsigned lr);
   tango2DbgFaultC(frame->return_address, frame->lr);
 #endif

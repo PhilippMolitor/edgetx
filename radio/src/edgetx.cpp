@@ -92,7 +92,7 @@
 #include "luminosity_sensor.h"
 #endif
 
-#if defined(RADIO_TANGO2) && !defined(SIMU) && !defined(BOOT)
+#if defined(RADIO_FAMILY_TBS) && !defined(SIMU) && !defined(BOOT)
 #include "crossfire_driver.h"
 #include "crossfire_sd.h"
 #include "tango2_log.h"
@@ -987,7 +987,7 @@ bool isThrottleWarningAlertNeeded()
 void checkThrottleStick()
 {
   char throttleNotIdle[strlen(STR_THROTTLE_NOT_IDLE) + 9];
-#if defined(RADIO_TANGO2) && !defined(SIMU) && !defined(BOOT)
+#if defined(RADIO_FAMILY_TBS) && !defined(SIMU) && !defined(BOOT)
   crossfireWaitReady(300);   // sticks come from the blob, which needs the SD service to start (see the header)
 #endif
   if (isThrottleWarningAlertNeeded()) {
@@ -1009,7 +1009,7 @@ void checkThrottleStick()
 void checkThrottleStick()
 {
   char throttleNotIdle[strlen(STR_THROTTLE_NOT_IDLE) + 9];
-#if defined(RADIO_TANGO2) && !defined(SIMU) && !defined(BOOT)
+#if defined(RADIO_FAMILY_TBS) && !defined(SIMU) && !defined(BOOT)
   crossfireWaitReady(300);   // sticks come from the blob, which needs the SD service to start (see the header)
 #endif
   if (!isThrottleWarningAlertNeeded()) {
@@ -1311,7 +1311,7 @@ void edgeTxClose(uint8_t shutdown)
   suspendI2CTasks = true;
   suspendUISpecialFunctions(true);
 
-#if defined(RADIO_TANGO2) && !defined(SIMU) && !defined(BOOT)
+#if defined(RADIO_FAMILY_TBS) && !defined(SIMU) && !defined(BOOT)
   crossfireSdCloseFile();   // a file the blob left open is flushed before the card goes away
 #endif
 
@@ -1327,7 +1327,7 @@ void edgeTxClose(uint8_t shutdown)
     hapticOff();
 #endif
   }
-#if defined(RADIO_TANGO2) && !defined(SIMU)
+#if defined(RADIO_FAMILY_TBS) && !defined(SIMU)
   else {
     // USB storage: the internal Crossfire stops transmitting (FreedomTX stops the blob, TBS's EdgeTX port
     // suspends it): less current from the USB port and less CPU taken from the SD transfers.
@@ -1409,7 +1409,7 @@ void edgeTxResume()
 
   suspendUISpecialFunctions(false);
 
-#if defined(RADIO_TANGO2) && !defined(SIMU)
+#if defined(RADIO_FAMILY_TBS) && !defined(SIMU)
   crossfireSdResume();   // the card is back
   crossfireSetRfOff(g_model.moduleData[INTERNAL_MODULE].type != MODULE_TYPE_CROSSFIRE);
   T2LOG("usb storage: exit (RF follows the model)");
@@ -1645,7 +1645,7 @@ void moveTrimsToOffsets() // copy state of 3 primary to subtrim
 // Overridden by simulator startup
 uint8_t startOptions = 0;
 
-#if defined(RADIO_TANGO2) && !defined(SIMU)
+#if defined(RADIO_FAMILY_TBS) && !defined(SIMU)
 bool tango2FirstBootAfterFlash();
 bool tango2ChargeBoot();
 #endif
@@ -1703,7 +1703,7 @@ void edgeTxInit()
 
 #if defined(STARTUP_ANIMATION)
   if (
-#if defined(RADIO_TANGO2) && !defined(SIMU)
+#if defined(RADIO_FAMILY_TBS) && !defined(SIMU)
       (WAS_RESET_BY_WATCHDOG_OR_SOFTWARE() && !tango2ChargeBoot())
       || tango2FirstBootAfterFlash()
 #else
@@ -1729,10 +1729,10 @@ void edgeTxInit()
 
     if (!sdMounted())
       sdInit();
-#if defined(RADIO_TANGO2) && !defined(SIMU) && !defined(BOOT)
+#if defined(RADIO_FAMILY_TBS) && !defined(SIMU) && !defined(BOOT)
     T2LOG("edgeTxInit: sd mounted %d", (int)sdMounted());
 #endif
-#if defined(RADIO_TANGO2) && !defined(SIMU) && !defined(BOOT)
+#if defined(RADIO_FAMILY_TBS) && !defined(SIMU) && !defined(BOOT)
     crossfireSdSetReady();   // from here the service task answers the blob's SD requests
 #endif
 
@@ -1783,7 +1783,7 @@ void edgeTxInit()
 #else
   storageReadAll();
 #endif
-#if defined(RADIO_TANGO2) && !defined(SIMU) && !defined(BOOT)
+#if defined(RADIO_FAMILY_TBS) && !defined(SIMU) && !defined(BOOT)
   T2LOG("edgeTxInit: model loaded '%.*s'", (int)LEN_MODEL_NAME, g_model.header.name);
 #endif
 
@@ -1833,7 +1833,7 @@ void edgeTxInit()
       waitSplash();
     }
 #endif // defined(GUI)
-#if defined(RADIO_TANGO2) && !defined(SIMU) && !defined(BOOT)
+#if defined(RADIO_FAMILY_TBS) && !defined(SIMU) && !defined(BOOT)
     T2LOG("edgeTxInit: splash done");
 #endif
 
@@ -1869,7 +1869,7 @@ void edgeTxInit()
 #endif // defined(COLORLCD)
     }
     else if (!(startOptions & OPENTX_START_NO_CHECKS)) {
-#if defined(RADIO_TANGO2) && !defined(SIMU) && !defined(BOOT)
+#if defined(RADIO_FAMILY_TBS) && !defined(SIMU) && !defined(BOOT)
       T2LOG("edgeTxInit: startup checks begin");
 #endif
       checkAlarm();
@@ -1891,13 +1891,13 @@ void edgeTxInit()
 
   resetBacklightTimeout();
 
-#if defined(RADIO_TANGO2) && !defined(SIMU) && !defined(BOOT)
+#if defined(RADIO_FAMILY_TBS) && !defined(SIMU) && !defined(BOOT)
   T2LOG("edgeTxInit: done");
 #endif
 
   LED_ERROR_END();
 
-#if defined(RADIO_TANGO2) && !defined(SIMU) && !defined(BOOT)
+#if defined(RADIO_FAMILY_TBS) && !defined(SIMU) && !defined(BOOT)
   // Emergency restart (watchdog): the startup checks, which wait for the sticks, were skipped. Do not
   // send channels before the blob delivers stick values, they would all be centred, also the throttle:
   // the receiver stays in failsafe a little longer. Returns at once after a normal start.
@@ -2046,7 +2046,7 @@ uint32_t pwrCheck()
     return e_power_off;
   }
 
-#if defined(RADIO_TANGO2) && !defined(SIMU) && !defined(BOOT)
+#if defined(RADIO_FAMILY_TBS) && !defined(SIMU) && !defined(BOOT)
   // The key still held from the power-on is not a shutdown request: wait for the first release.
   static bool pwrKeyReleased = false;
   if (!pwrKeyReleased) {

@@ -99,7 +99,7 @@ int OpenTxFirmware::getCapability(::Capability capability)
     case HasFlySkyGimbals:
       return (IS_RADIOMASTER_TX16S(board) && id.contains("flyskygimbals"));
     case HasIntModuleCRSF:
-      return id.contains("internalcrsf") || IS_TBS_TANGO2(board);
+      return id.contains("internalcrsf") || IS_FAMILY_TBS(board);
     case HasIntModuleELRS:
       return id.contains("internalelrs") || IS_RADIOMASTER_TX12_MK2(board) ||
              IS_IFLIGHT_COMMANDO8(board) || IS_RADIOMASTER_BOXER(board) ||
@@ -859,6 +859,12 @@ void registerOpenTxFirmwares()
 
   /* TBS Tango 2 board */
   firmware = new OpenTxFirmware(FIRMWAREID("tango2"), Firmware::tr("Tango 2"), BOARD_TBS_TANGO2);
+  addOpenTxFrskyOptions(firmware);
+  addOpenTxRfOptions(firmware, NONE);
+  registerOpenTxFirmware(firmware);
+
+  /* TBS Mambo board */
+  firmware = new OpenTxFirmware(FIRMWAREID("mambo"), Firmware::tr("Mambo"), BOARD_TBS_MAMBO);
   addOpenTxFrskyOptions(firmware);
   addOpenTxRfOptions(firmware, NONE);
   registerOpenTxFirmware(firmware);

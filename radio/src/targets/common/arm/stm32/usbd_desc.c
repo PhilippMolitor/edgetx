@@ -92,7 +92,7 @@
 #define USBD_HID_CONFIGURATION_FS_STRING    "HID Config"
 #define USBD_HID_INTERFACE_FS_STRING        "HID Interface"
 
-#if defined(RADIO_TANGO2)
+#if defined(RADIO_FAMILY_TBS)
 // TBS Agent mode: same VID:PID as the TBS bootloader and FreedomTX's Agent mode (what TBS Agent looks for)
 #define USBD_AGENT_VID                      0x04D8
 #define USBD_AGENT_PID                      0xF94C
@@ -334,7 +334,7 @@ uint8_t * USBD_FS_DeviceDescriptor(USBD_SpeedTypeDef speed, uint16_t *length)
       vid = USBD_MSC_VID;
       pid = USBD_MSC_PID;
       break;
-#if defined(RADIO_TANGO2)
+#if defined(RADIO_FAMILY_TBS)
     case USB_AGENT_MODE:
       vid = USBD_AGENT_VID;
       pid = USBD_AGENT_PID;
@@ -414,7 +414,7 @@ uint8_t * USBD_FS_ProductStrDescriptor(USBD_SpeedTypeDef speed, uint16_t *length
     case USB_MASS_STORAGE_MODE:
       USBD_GetString ((uint8_t*)USBD_MSC_PRODUCT_FS_STRING, USBD_StrDesc, length);
       break;
-#if defined(RADIO_TANGO2)
+#if defined(RADIO_FAMILY_TBS)
     case USB_AGENT_MODE:
       USBD_GetString ((uint8_t*)USBD_AGENT_PRODUCT_FS_STRING, USBD_StrDesc, length);
       break;
@@ -481,7 +481,7 @@ uint8_t * USBD_FS_ConfigStrDescriptor(USBD_SpeedTypeDef speed, uint16_t *length)
     case USB_MASS_STORAGE_MODE:
       USBD_GetString ((uint8_t*)USBD_MSC_CONFIGURATION_FS_STRING, USBD_StrDesc, length);
       break;
-#if defined(RADIO_TANGO2)
+#if defined(RADIO_FAMILY_TBS)
     case USB_AGENT_MODE:
       USBD_GetString ((uint8_t*)USBD_AGENT_CONFIGURATION_FS_STRING, USBD_StrDesc, length);
       break;
@@ -513,7 +513,7 @@ uint8_t * USBD_FS_InterfaceStrDescriptor(USBD_SpeedTypeDef speed, uint16_t *leng
     case USB_MASS_STORAGE_MODE:
       USBD_GetString ((uint8_t*)USBD_MSC_INTERFACE_FS_STRING, USBD_StrDesc, length);
       break;
-#if defined(RADIO_TANGO2)
+#if defined(RADIO_FAMILY_TBS)
     case USB_AGENT_MODE:
       USBD_GetString ((uint8_t*)USBD_AGENT_INTERFACE_FS_STRING, USBD_StrDesc, length);
       break;

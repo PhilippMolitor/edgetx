@@ -789,7 +789,7 @@ LEGACY_NAMES = [
             "x7", "x7access",
             "xlite", "xlites",
             "zorro",
-            "tango2"
+            "tango2", "mambo"
         },
         "inputs": {
             "LH": {

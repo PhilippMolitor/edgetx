@@ -68,11 +68,14 @@ radio/src/targets/tango2/
 ├── usb_charger_driver.cpp
 └── usb_descriptor.h
 
+radio/src/targets/mambo/     # what differs on the Mambo: pins, LCD driver, trim keys
+
 radio/src/boards/generic_stm32/linker/stm32f40x_tango2/
 ├── layout.ld                # Memory map (768K flash, CCM at +1KB offset)
 └── extra_sections.ld        # Includes generic + adds safety ASSERT
 
 radio/src/boards/hw_defs/tango2.json   # ADC/switch hardware definitions
+radio/src/boards/hw_defs/mambo.json    # the same for the Mambo
 ```
 
 ---
@@ -99,6 +102,25 @@ cmake --build build/tango2/arm-none-eabi --target firmware
 #                          never use it with DFU/Buddy stock
 #   radio/src/firmware.map
 ```
+---
+
+## TBS Mambo
+
+The Mambo has the same processor, memory map, TBS bootloader and closed RF firmware interface, so `-DPCB=MAMBO` builds
+it from the same target. Shared code is guarded by `RADIO_FAMILY_TBS`, real differences by `RADIO_MAMBO`:
+
+| | Tango 2 | Mambo |
+|---|---|---|
+| Display | 128×96 4-bit OLED | 128×64 monochrome LCD with backlight |
+| Internal module | Crossfire | Tracer |
+| Pots | none | 2 |
+| Trims | by the roller | keys on two resistor ladders |
+| Switches | SA-SF | SA-SF, SA-SD with 3 positions |
+| RGB LED | yes | no |
+
+It has not been run on a Mambo yet. `tools/mambo-flash/README.txt` describes its uploader, which speaks the USB protocol
+of the TBS bootloader. Holding PAGE while plugging in the USB cable starts that bootloader.
+
 ---
 
 ## Flash Layout

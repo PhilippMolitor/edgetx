@@ -292,12 +292,13 @@ void FlashFirmwareDialog::writeButtonClicked()
 
   FirmwareInterface firmware(fwName);
 
-  // Writing starts at the beginning of the flash, where the Tango 2 keeps the
+  // Writing starts at the beginning of the flash, where the TBS radios keep the
   // TBS bootloader: it would be overwritten and the firmware would not start
-  if (IS_TBS_TANGO2(getCurrentBoard()) || firmware.getFlavour() == "tango2") {
+  if (IS_FAMILY_TBS(getCurrentBoard()) || firmware.getFlavour() == "tango2" ||
+      firmware.getFlavour() == "mambo") {
     QMessageBox::critical(this, CPN_STR_TTL_ERROR,
-                          tr("Companion cannot write firmware to the TBS Tango 2: it would overwrite the TBS bootloader. "
-                             "Please see the flashing instructions of the Tango 2 port."));
+                          tr("Companion cannot write firmware to the TBS Tango 2 or Mambo: it would overwrite the TBS bootloader. "
+                             "Please see the flashing instructions for these radios."));
     return;
   }
 
