@@ -1,6 +1,6 @@
 ---
-name: Build Tango 2 Companion
-# Companion with the Tango 2 simulator module only. The full Companion workflow
+name: Build Tango 2 and Mambo Companion
+# Companion with the simulator modules of the TBS radios only. The full Companion workflow
 # builds a module for every radio.
 on:
   push:
@@ -23,7 +23,7 @@ concurrency:
 
 jobs:
   module:
-    name: Tango 2 simulator module
+    name: TBS simulator modules
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -40,9 +40,9 @@ jobs:
         with:
           arch: x86_64-linux
 
-      - name: Build module
+      - name: Build modules
         env:
-          FLAVOR: tango2
+          FLAVOR: tango2;mambo
           CMAKE_BUILD_TYPE: Release
         run: |
           mkdir output
@@ -51,7 +51,7 @@ jobs:
       - name: Upload module
         uses: actions/upload-artifact@v7
         with:
-          name: wasm-modules-tango2
+          name: wasm-modules-tbs
           path: output
           if-no-files-found: error
           retention-days: 15
@@ -74,7 +74,7 @@ jobs:
       - name: Download module
         uses: actions/download-artifact@v8
         with:
-          name: wasm-modules-tango2
+          name: wasm-modules-tbs
           path: wasm-modules
 
       - name: Setup and Build
@@ -103,7 +103,7 @@ jobs:
       - name: Download module
         uses: actions/download-artifact@v8
         with:
-          name: wasm-modules-tango2
+          name: wasm-modules-tbs
           path: wasm-modules
 
       - name: Setup and Build

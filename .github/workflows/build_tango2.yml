@@ -1,5 +1,5 @@
 ---
-name: Build TBS Tango 2 firmware
+name: Build TBS Tango 2 and Mambo firmware
 on:
   push:
     branches:
@@ -8,6 +8,7 @@ on:
       - 'radio/**'
       - 'cmake/**'
       - 'CMakeLists.txt'
+      - 'tools/mambo-flash/**'
       - '.github/workflows/build_tango2.yml'
 
 permissions:
@@ -19,9 +20,17 @@ concurrency:
 
 jobs:
   build:
-    name: Build tango2
+    name: Build ${{ matrix.target }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: tango2
+            pcb: TANGO2
+          - target: mambo
+            pcb: MAMBO
     container:
       image: ghcr.io/edgetx/edgetx-dev:latest
     steps:
@@ -35,24 +44,34 @@ jobs:
         shell: bash
         env:
           CMAKE_BUILD_PARALLEL_LEVEL: 4
+          TARGET: ${{ matrix.target }}
+          PCB: ${{ matrix.pcb }}
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           cmake -S . -B build \
             -DCMAKE_TOOLCHAIN_FILE=cmake/toolchain/arm-none-eabi.cmake \
-            -DPCB=TANGO2 -DTRANSLATIONS=EN
+            -DPCB="$PCB" -DTRANSLATIONS=EN
           arm-none-eabi-gcc --version | head -1
           cmake --build build --target firmware
           mkdir out
-          cp build/arm-none-eabi/firmware.bin "out/tango2-${GITHUB_SHA::8}.bin"
+          cp build/arm-none-eabi/firmware.bin "out/${TARGET}-${GITHUB_SHA::8}.bin"
           cp build/arm-none-eabi/firmware.elf out/
           # make writes the map file next to the makefile that links
           find build/arm-none-eabi -name firmware.map -exec cp {} out/ \;
           cp LICENSE tango2/NOTICE tango2/README.md out/
 
+      - name: Check the Mambo image and the uploader
+        if: matrix.target == 'mambo'
+        shell: bash
+        run: |
+          python3 tools/mambo-flash/verify_firmware.py out/firmware.elf out/mambo-*.bin
+          (cd tools/mambo-flash && python3 -m unittest test_mambo_flash)
+          cp tools/mambo-flash/{README.txt,mambo_flash.py,verify_firmware.py} out/
+
       - name: Upload
         uses: actions/upload-artifact@v7
         with:
-          name: firmware-tango2
+          name: firmware-${{ matrix.target }}
           path: out/
           retention-days: 15
           if-no-files-found: error
