@@ -21,22 +21,20 @@
  * (Auster on GitHub).
  */
 
-#include "stm32_spi.h"
-
 #include "board.h"
 #include "debug.h"
-#include "lcd.h"
-
 #include "hal/gpio.h"
-#include "timers_driver.h"
+#include "lcd.h"
 #include "stm32_gpio.h"
+#include "stm32_spi.h"
+#include "timers_driver.h"
 
 // TBS Mambo display: 128x64 monochrome LCD (ST7565 class) on SPI3. A frame is
 // 1 KB, sent by polling: about 1 ms, the same time a DMA transfer would keep
 // the menus task waiting, and it also works from the hard fault handler.
 
-#define LCD_CONTRAST_OFFSET             127
-#define RESET_WAIT_DELAY_MS             300  // after the reset, before the first command
+#define LCD_CONTRAST_OFFSET 127
+#define RESET_WAIT_DELAY_MS 300  // after the reset, before the first command
 
 bool lcdInitFinished = false;
 static bool lcd_on = false;
@@ -45,11 +43,14 @@ static void spiSend(const uint8_t* data, unsigned len)
 {
   gpio_clear(LCD_NCS_GPIO);
   while (len--) {
-    while (!(LCD_SPI->SR & SPI_SR_TXE)) {}
+    while (!(LCD_SPI->SR & SPI_SR_TXE)) {
+    }
     LCD_SPI->DR = *data++;
   }
-  while (!(LCD_SPI->SR & SPI_SR_TXE)) {}
-  while (LCD_SPI->SR & SPI_SR_BSY) {}
+  while (!(LCD_SPI->SR & SPI_SR_TXE)) {
+  }
+  while (LCD_SPI->SR & SPI_SR_BSY) {
+  }
   gpio_set(LCD_NCS_GPIO);
 }
 
@@ -67,8 +68,8 @@ static void lcdHardwareInit()
 
   // APB1 / 4 = 10.5 MHz
   LCD_SPI->CR1 = 0;
-  LCD_SPI->CR1 = SPI_CR1_SSM | SPI_CR1_SSI | SPI_CR1_CPOL | SPI_CR1_CPHA |
-                 SPI_CR1_BR_0;
+  LCD_SPI->CR1 =
+      SPI_CR1_SSM | SPI_CR1_SSI | SPI_CR1_CPOL | SPI_CR1_CPHA | SPI_CR1_BR_0;
   LCD_SPI->CR2 = 0;
   LCD_SPI->CR1 |= SPI_CR1_MSTR;
   LCD_SPI->CR1 |= SPI_CR1_SPE;

@@ -13,12 +13,11 @@
  * GNU General Public License for more details.
  */
 
-#include "gtests.h"
-
 #include "firmwares/boards.h"
 #include "firmwares/eeprominterface.h"
 #include "firmwares/generalsettings.h"
 #include "firmwares/modeldata.h"
+#include "gtests.h"
 
 // The Mambo shares the closed RF firmware and the settings of the Tango 2, but
 // has a 128x64 LCD, two pots and trim keys.
@@ -78,7 +77,8 @@ TEST_F(Mambo, DefaultSettingsMatchFirmware)
 
 TEST_F(Mambo, InternalModuleIsCrossfireOnly)
 {
-  EXPECT_EQ(Boards::getDefaultInternalModules(board), (int)MODULE_TYPE_CROSSFIRE);
+  EXPECT_EQ(Boards::getDefaultInternalModules(board),
+            (int)MODULE_TYPE_CROSSFIRE);
   EXPECT_EQ(Boards::getSupportedInternalModules(board),
             QList<int>({(int)MODULE_TYPE_NONE, (int)MODULE_TYPE_CROSSFIRE}));
 }
@@ -90,6 +90,7 @@ TEST_F(Mambo, NewModelsMixTheSwitches)
   model.setDefaultMixes(settings);
   for (int i = 0; i < 6; i++) {
     EXPECT_EQ(model.mixData[4 + i].destCh, 5u + i);
-    EXPECT_EQ(model.mixData[4 + i].srcRaw, RawSource(SOURCE_TYPE_SWITCH, i + 1));
+    EXPECT_EQ(model.mixData[4 + i].srcRaw,
+              RawSource(SOURCE_TYPE_SWITCH, i + 1));
   }
 }

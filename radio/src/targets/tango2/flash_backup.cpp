@@ -14,34 +14,41 @@
  *
  * Read-only backup of the Tango 2's internal flash to the SD card.
  *
- * The TBS bootloader and the Crossfire firmware exist only in the radio's flash, so the owner should be able to
- * keep a copy. This file must stay read-only towards the chip: it reads the flash through a const pointer and one
- * flash register (FLASH_OPTCR), and never calls the flash driver, the HAL flash functions or the option byte ones.
+ * The TBS bootloader and the Crossfire firmware exist only in the radio's
+ * flash, so the owner should be able to keep a copy. This file must stay
+ * read-only towards the chip: it reads the flash through a const pointer and
+ * one flash register (FLASH_OPTCR), and never calls the flash driver, the HAL
+ * flash functions or the option byte ones.
  *
- * The copy is written as flash-NNN.tmp, read back from the card and compared with the flash byte for byte. It is
- * renamed to flash-NNN.bin only when it matches, so a .bin file is always a complete backup.
+ * The copy is written as flash-NNN.tmp, read back from the card and compared
+ * with the flash byte for byte. It is renamed to flash-NNN.bin only when it
+ * matches, so a .bin file is always a complete backup.
  */
 
 #if !defined(BOOT) && !defined(SIMU)
 
 #include "flash_backup.h"
 
+#include <stdio.h>
+#include <string.h>
+
 #include "board.h"
 #include "sdcard.h"
 #include "stm32_cmsis.h"
 
-#include <stdio.h>
-#include <string.h>
-
-static constexpr uint32_t FLASH_TOTAL_SIZE = 0x100000;       // STM32F407xG: 1 MB, FLASHSIZE leaves out the blob
-static constexpr uint32_t CROSSFIRE_OFFSET = FLASHSIZE;      // the Crossfire firmware follows the EdgeTX region
+static constexpr uint32_t FLASH_TOTAL_SIZE =
+    0x100000;  // STM32F407xG: 1 MB, FLASHSIZE leaves out the blob
+static constexpr uint32_t CROSSFIRE_OFFSET =
+    FLASHSIZE;  // the Crossfire firmware follows the EdgeTX region
 static constexpr uint32_t WRITE_CHUNK = 4096;
 static constexpr uint32_t VERIFY_CHUNK = 512;
 static constexpr uint32_t PROGRESS_STEP = 32 * 1024;
 static constexpr unsigned MAX_BACKUPS = 999;
 
-static_assert(FLASH_TOTAL_SIZE % WRITE_CHUNK == 0 && FLASH_TOTAL_SIZE % VERIFY_CHUNK == 0);
-static_assert(BOOTLOADER_SIZE % VERIFY_CHUNK == 0 && CROSSFIRE_OFFSET % VERIFY_CHUNK == 0);
+static_assert(FLASH_TOTAL_SIZE % WRITE_CHUNK == 0 &&
+              FLASH_TOTAL_SIZE % VERIFY_CHUNK == 0);
+static_assert(BOOTLOADER_SIZE % VERIFY_CHUNK == 0 &&
+              CROSSFIRE_OFFSET % VERIFY_CHUNK == 0);
 
 static const uint8_t* const flashStart = (const uint8_t*)FIRMWARE_ADDRESS;
 
@@ -51,12 +58,14 @@ struct Checksums {
   uint32_t crossfire;
 };
 
-// Standard CRC-32 (zip, `crc32` command), so that the file can be checked on a computer. Start with 0.
+// Standard CRC-32 (zip, `crc32` command), so that the file can be checked on a
+// computer. Start with 0.
 static uint32_t crc32Update(uint32_t crc, const uint8_t* data, uint32_t len)
 {
   static const uint32_t table[16] = {
-    0x00000000, 0x1DB71064, 0x3B6E20C8, 0x26D930AC, 0x76DC4190, 0x6B6B51F4, 0x4DB26158, 0x5005713C,
-    0xEDB88320, 0xF00F9344, 0xD6D6A3E8, 0xCB61B38C, 0x9B64C2B0, 0x86D3D2D4, 0xA00AE278, 0xBDBDF21C,
+      0x00000000, 0x1DB71064, 0x3B6E20C8, 0x26D930AC, 0x76DC4190, 0x6B6B51F4,
+      0x4DB26158, 0x5005713C, 0xEDB88320, 0xF00F9344, 0xD6D6A3E8, 0xCB61B38C,
+      0x9B64C2B0, 0x86D3D2D4, 0xA00AE278, 0xBDBDF21C,
   };
   crc = ~crc;
   while (len--) {
@@ -73,15 +82,19 @@ static uint8_t rdpLevel(uint32_t optcr)
   return rdp == 0xAA ? 0 : rdp == 0xCC ? 2 : 1;
 }
 
-static const char* copyFlash(const char* path, void (*progress)(const char*, const char*, int, int))
+static const char* copyFlash(const char* path,
+                             void (*progress)(const char*, const char*, int,
+                                              int))
 {
   FIL file;
   FRESULT fr = f_open(&file, path, FA_CREATE_ALWAYS | FA_WRITE);
   if (fr != FR_OK) return SDCARD_ERROR(fr);
 
   const char* error = nullptr;
-  for (uint32_t offset = 0; offset < FLASH_TOTAL_SIZE && !error; offset += WRITE_CHUNK) {
-    if (offset % PROGRESS_STEP == 0) progress("Flash backup", "Saving", offset, FLASH_TOTAL_SIZE);
+  for (uint32_t offset = 0; offset < FLASH_TOTAL_SIZE && !error;
+       offset += WRITE_CHUNK) {
+    if (offset % PROGRESS_STEP == 0)
+      progress("Flash backup", "Saving", offset, FLASH_TOTAL_SIZE);
     UINT written = 0;
     fr = f_write(&file, flashStart + offset, WRITE_CHUNK, &written);
     if (fr != FR_OK)
@@ -95,28 +108,37 @@ static const char* copyFlash(const char* path, void (*progress)(const char*, con
   return error;
 }
 
-// Compare the file with the flash. The checksums are those of the bytes read back from the card.
-static const char* verifyFile(const char* path, Checksums& crc, void (*progress)(const char*, const char*, int, int))
+// Compare the file with the flash. The checksums are those of the bytes read
+// back from the card.
+static const char* verifyFile(const char* path, Checksums& crc,
+                              void (*progress)(const char*, const char*, int,
+                                               int))
 {
   FIL file;
   FRESULT fr = f_open(&file, path, FA_OPEN_EXISTING | FA_READ);
   if (fr != FR_OK) return SDCARD_ERROR(fr);
 
   crc = {};
-  const char* error = f_size(&file) == FLASH_TOTAL_SIZE ? nullptr : "Wrong file size";
+  const char* error =
+      f_size(&file) == FLASH_TOTAL_SIZE ? nullptr : "Wrong file size";
   uint8_t buffer[VERIFY_CHUNK];
-  for (uint32_t offset = 0; offset < FLASH_TOTAL_SIZE && !error; offset += VERIFY_CHUNK) {
-    if (offset % PROGRESS_STEP == 0) progress("Flash backup", "Verifying", offset, FLASH_TOTAL_SIZE);
+  for (uint32_t offset = 0; offset < FLASH_TOTAL_SIZE && !error;
+       offset += VERIFY_CHUNK) {
+    if (offset % PROGRESS_STEP == 0)
+      progress("Flash backup", "Verifying", offset, FLASH_TOTAL_SIZE);
     UINT got = 0;
     fr = f_read(&file, buffer, VERIFY_CHUNK, &got);
     if (fr != FR_OK) {
       error = SDCARD_ERROR(fr);
-    } else if (got != VERIFY_CHUNK || memcmp(buffer, flashStart + offset, VERIFY_CHUNK) != 0) {
+    } else if (got != VERIFY_CHUNK ||
+               memcmp(buffer, flashStart + offset, VERIFY_CHUNK) != 0) {
       error = "Verify failed";
     } else {
       crc.all = crc32Update(crc.all, buffer, VERIFY_CHUNK);
-      if (offset < BOOTLOADER_SIZE) crc.bootloader = crc32Update(crc.bootloader, buffer, VERIFY_CHUNK);
-      if (offset >= CROSSFIRE_OFFSET) crc.crossfire = crc32Update(crc.crossfire, buffer, VERIFY_CHUNK);
+      if (offset < BOOTLOADER_SIZE)
+        crc.bootloader = crc32Update(crc.bootloader, buffer, VERIFY_CHUNK);
+      if (offset >= CROSSFIRE_OFFSET)
+        crc.crossfire = crc32Update(crc.crossfire, buffer, VERIFY_CHUNK);
     }
   }
 
@@ -124,13 +146,18 @@ static const char* verifyFile(const char* path, Checksums& crc, void (*progress)
   return error;
 }
 
-static const char* writeInfo(const char* path, const char* name, uint32_t optcr, const Checksums& crc)
+static const char* writeInfo(const char* path, const char* name, uint32_t optcr,
+                             const Checksums& crc)
 {
-  static const char* const levels[] = {"none", "debugger and DFU cannot read the flash", "permanent, no debugger or DFU"};
+  static const char* const levels[] = {"none",
+                                       "debugger and DFU cannot read the flash",
+                                       "permanent, no debugger or DFU"};
   char text[512];
   const uint8_t level = rdpLevel(optcr);
-  const int len = snprintf(text, sizeof(text),
-      "TBS " TBS_RADIO_NAME " internal flash backup, compared with the flash after writing\r\n"
+  const int len = snprintf(
+      text, sizeof(text),
+      "TBS " TBS_RADIO_NAME
+      " internal flash backup, compared with the flash after writing\r\n"
       "File: %s\r\n"
       "Address: 0x%08lX\r\n"
       "Size: %lu bytes\r\n"
@@ -139,10 +166,11 @@ static const char* writeInfo(const char* path, const char* name, uint32_t optcr,
       "CRC32 Crossfire (last %lu bytes): %08lx\r\n"
       "FLASH_OPTCR: 0x%08lX\r\n"
       "Read protection: level %u (%s)\r\n",
-      name, (unsigned long)FIRMWARE_ADDRESS, (unsigned long)FLASH_TOTAL_SIZE, (unsigned long)crc.all,
-      (unsigned long)BOOTLOADER_SIZE, (unsigned long)crc.bootloader,
-      (unsigned long)(FLASH_TOTAL_SIZE - CROSSFIRE_OFFSET), (unsigned long)crc.crossfire,
-      (unsigned long)optcr, level, levels[level]);
+      name, (unsigned long)FIRMWARE_ADDRESS, (unsigned long)FLASH_TOTAL_SIZE,
+      (unsigned long)crc.all, (unsigned long)BOOTLOADER_SIZE,
+      (unsigned long)crc.bootloader,
+      (unsigned long)(FLASH_TOTAL_SIZE - CROSSFIRE_OFFSET),
+      (unsigned long)crc.crossfire, (unsigned long)optcr, level, levels[level]);
   if (len < 0 || len >= (int)sizeof(text)) return "Info file failed";
 
   FIL file;
@@ -157,7 +185,9 @@ static const char* writeInfo(const char* path, const char* name, uint32_t optcr,
 }
 
 const char* tango2BackupFlash(Tango2FlashBackup& result,
-                              void (*progress)(const char* title, const char* message, int num, int den))
+                              void (*progress)(const char* title,
+                                               const char* message, int num,
+                                               int den))
 {
   if (!sdMounted()) return "No SD card";
 
@@ -170,7 +200,9 @@ const char* tango2BackupFlash(Tango2FlashBackup& result,
     if (number > MAX_BACKUPS) return "Too many backups";
     snprintf(bin, sizeof(bin), BACKUP_PATH "/flash-%03u.bin", number);
     snprintf(txt, sizeof(txt), BACKUP_PATH "/flash-%03u.txt", number);
-    if (f_stat(bin, nullptr) == FR_NO_FILE && f_stat(txt, nullptr) == FR_NO_FILE) break;
+    if (f_stat(bin, nullptr) == FR_NO_FILE &&
+        f_stat(txt, nullptr) == FR_NO_FILE)
+      break;
   }
   snprintf(tmp, sizeof(tmp), BACKUP_PATH "/flash-%03u.tmp", number);
   snprintf(result.name, sizeof(result.name), "flash-%03u.bin", number);

@@ -20,54 +20,49 @@
  *   (changes 2026-06 .. 2026-11, see the git history)
  */
 
-#include "stm32_hal_ll.h"
-#include "stm32_gpio.h"
-
-#include "hal/adc_driver.h"
-#include "hal/trainer_driver.h"
-#include "hal/module_port.h"
-#include "hal/abnormal_reboot.h"
-#include "hal/rotary_encoder.h"
-#include "hal/usb_driver.h"
-#include "hal/gpio.h"
-#include "hal/rgbleds.h"
-
 #include "board.h"
-#include "boards/generic_stm32/module_ports.h"
-#include "boards/generic_stm32/analog_inputs.h"
-#include "boards/generic_stm32/rgb_leds.h"
 
+#include "boards/generic_stm32/analog_inputs.h"
+#include "boards/generic_stm32/module_ports.h"
+#include "boards/generic_stm32/rgb_leds.h"
 #include "debug.h"
+#include "hal/abnormal_reboot.h"
+#include "hal/adc_driver.h"
+#include "hal/gpio.h"
+#include "hal/module_port.h"
+#include "hal/rgbleds.h"
+#include "hal/rotary_encoder.h"
+#include "hal/trainer_driver.h"
+#include "hal/usb_driver.h"
 #include "rtc.h"
+#include "stm32_gpio.h"
+#include "stm32_hal_ll.h"
 
 #if defined(RADIO_FAMILY_TBS) && !defined(BOOT)
 #include "crossfire_driver.h"
-#include "tango2_log.h"
 #include "fw_version.h"
+#include "tango2_log.h"
 #endif
 
-#include "timers_driver.h"
 #include "dataconstants.h"
+#include "timers_driver.h"
 #include "trainer.h"
 
 #if defined(BOOT)
 
 #if defined(ROTARY_ENCODER_NAVIGATION)
-void boardBLInit()
-{
-  rotaryEncoderInit();
-}
+void boardBLInit() { rotaryEncoderInit(); }
 #endif
 
-#endif // BOOT
+#endif  // BOOT
 
 #if !defined(BOOT)
-  #include "hal/led_driver.h"
-  #include "keys.h"
-  #include "lcd.h"
-  #include "myeeprom.h"
-  #include "status_led.h"
-  #include "tasks/mixer_task.h"
+#include "hal/led_driver.h"
+#include "keys.h"
+#include "lcd.h"
+#include "myeeprom.h"
+#include "status_led.h"
+#include "tasks/mixer_task.h"
 #endif
 
 HardwareOptions hardwareOptions;
@@ -75,25 +70,31 @@ HardwareOptions hardwareOptions;
 #if !defined(BOOT)
 static void dbgHex(char* d, uint32_t v)
 {
-  for (int i = 7; i >= 0; i--) { d[i] = "0123456789ABCDEF"[v & 15]; v >>= 4; }
+  for (int i = 7; i >= 0; i--) {
+    d[i] = "0123456789ABCDEF"[v & 15];
+    v >>= 4;
+  }
   d[8] = 0;
 }
 
-// Hard fault while the mixer runs, so possibly in flight: let the watchdog reset the radio at once.
-// The next boot then sees a watchdog reset and takes the emergency path (no splash, no startup
-// checks), as every other EdgeTX radio. A plain software reset would stop at the throttle warning.
+// Hard fault while the mixer runs, so possibly in flight: let the watchdog
+// reset the radio at once. The next boot then sees a watchdog reset and takes
+// the emergency path (no splash, no startup checks), as every other EdgeTX
+// radio. A plain software reset would stop at the throttle warning.
 //
-// Hard fault during start-up, or any fault in a log build: show the faulting address and fault
-// registers on the display, then switch the radio off after ~30 s (with USB power it restarts).
-// Resetting at once there could loop for ever on a radio whose battery cannot be removed.
+// Hard fault during start-up, or any fault in a log build: show the faulting
+// address and fault registers on the display, then switch the radio off after
+// ~30 s (with USB power it restarts). Resetting at once there could loop for
+// ever on a radio whose battery cannot be removed.
 void lcdFaultAbort();
 void lcdFaultFlush();
 extern "C" void tango2DbgFaultC(unsigned pc, unsigned lr)
 {
 #if !defined(TANGO2_LOG)
   if (mixerTaskRunning()) {
-    WDG_ENABLE(20);   // normally running already: 500 ms at most
-    while (1) {}
+    WDG_ENABLE(20);  // normally running already: 500 ms at most
+    while (1) {
+    }
   }
 #endif
 
@@ -101,18 +102,31 @@ extern "C" void tango2DbgFaultC(unsigned pc, unsigned lr)
   lcdFaultAbort();
   lcdClear();
   lcdDrawText(0, 1, "HARDFAULT", 0);
-  lcdDrawText(0, 10, "PC", 0);    dbgHex(t, pc);                    lcdDrawText(24, 10, t, 0);
-  lcdDrawText(0, 19, "LR", 0);    dbgHex(t, lr);                    lcdDrawText(24, 19, t, 0);
-  lcdDrawText(0, 28, "CFSR", 0);  dbgHex(t, SCB->CFSR);             lcdDrawText(30, 28, t, 0);
-  lcdDrawText(0, 37, "HFSR", 0);  dbgHex(t, SCB->HFSR);             lcdDrawText(30, 37, t, 0);
-  lcdDrawText(0, 46, "BFAR", 0);  dbgHex(t, SCB->BFAR);             lcdDrawText(30, 46, t, 0);
+  lcdDrawText(0, 10, "PC", 0);
+  dbgHex(t, pc);
+  lcdDrawText(24, 10, t, 0);
+  lcdDrawText(0, 19, "LR", 0);
+  dbgHex(t, lr);
+  lcdDrawText(24, 19, t, 0);
+  lcdDrawText(0, 28, "CFSR", 0);
+  dbgHex(t, SCB->CFSR);
+  lcdDrawText(30, 28, t, 0);
+  lcdDrawText(0, 37, "HFSR", 0);
+  dbgHex(t, SCB->HFSR);
+  lcdDrawText(30, 37, t, 0);
+  lcdDrawText(0, 46, "BFAR", 0);
+  dbgHex(t, SCB->BFAR);
+  lcdDrawText(30, 46, t, 0);
   lcdRefresh(false);
   lcdFaultFlush();
 
-  GPIOB->MODER = (GPIOB->MODER & ~(3u << 24)) | (1u << 24);   // PB12 (power latch) as output
-  for (volatile uint32_t i = 0; i < 400000000u; i++) { IWDG->KR = 0xAAAA; }
-  GPIOB->ODR &= ~(1u << 12);                                  // power off (no effect on USB power)
-  NVIC_SystemReset();                                          // still powered (USB): restart
+  GPIOB->MODER = (GPIOB->MODER & ~(3u << 24)) |
+                 (1u << 24);  // PB12 (power latch) as output
+  for (volatile uint32_t i = 0; i < 400000000u; i++) {
+    IWDG->KR = 0xAAAA;
+  }
+  GPIOB->ODR &= ~(1u << 12);  // power off (no effect on USB power)
+  NVIC_SystemReset();         // still powered (USB): restart
 }
 #endif
 
@@ -125,9 +139,13 @@ static constexpr uint32_t BKREG_CHARGE_IDX = 10;
 static constexpr uint32_t CHARGE_MAGIC = 0x43484721;  // 'CHG!'
 
 #if defined(LED_STRIP_GPIO)
-static void tango2LedColour(uint8_t red, uint8_t green, uint8_t blue);   // defined below
-static void tango2LedHold(uint8_t red, uint8_t green, uint8_t blue);   // show a colour and keep it (the blob cannot change it)
-static bool tango2LedRelease();   // give the LED back to the blob; true if it was held
+static void tango2LedColour(uint8_t red, uint8_t green,
+                            uint8_t blue);  // defined below
+static void tango2LedHold(
+    uint8_t red, uint8_t green,
+    uint8_t blue);  // show a colour and keep it (the blob cannot change it)
+static bool
+tango2LedRelease();  // give the LED back to the blob; true if it was held
 #else
 static inline void tango2LedColour(uint8_t, uint8_t, uint8_t) {}
 static inline void tango2LedHold(uint8_t, uint8_t, uint8_t) {}
@@ -139,7 +157,8 @@ static void bkpAccess()
   RCC->APB1ENR |= RCC_APB1ENR_PWREN;
   PWR->CR |= PWR_CR_DBP;
   PWR->CSR |= PWR_CSR_BRE;
-  while (!(PWR->CSR & PWR_CSR_BRR)) {}
+  while (!(PWR->CSR & PWR_CSR_BRR)) {
+  }
   RCC->AHB1ENR |= RCC_AHB1ENR_BKPSRAMEN;
   (void)RCC->AHB1ENR;  // dummy read: clock-enable delay
 }
@@ -160,11 +179,12 @@ static void bkpWrite(uint32_t idx, uint32_t v)
 // (VBUS keeps the MCU alive and PB.14 is not a WKUP pin, so standby would never
 // wake up). Same approach as FreedomTX: reset, keep the radio latched, LCD off,
 // and wait for either a power button press (boot normally) or USB removal.
-// Also used when the USB cable is plugged into a radio that is off (cold start, as
-// FreedomTX runPwrOffCharging() and the Jumper/TBS charging loop of EdgeTX): then the
-// power button is not released here, so the normal startup animation sees the press.
-// One 10 ms step. Once the 10 ms tick is seen running the CPU sleeps (WFI) until it ticks
-// instead of spinning: less current taken from the USB port while the battery charges.
+// Also used when the USB cable is plugged into a radio that is off (cold start,
+// as FreedomTX runPwrOffCharging() and the Jumper/TBS charging loop of EdgeTX):
+// then the power button is not released here, so the normal startup animation
+// sees the press. One 10 ms step. Once the 10 ms tick is seen running the CPU
+// sleeps (WFI) until it ticks instead of spinning: less current taken from the
+// USB port while the battery charges.
 static void chargingTick()
 {
   static bool tickWorks = false;
@@ -181,7 +201,8 @@ static void chargingTick()
 }
 
 #if !defined(LED_STRIP_GPIO)
-// No LED to tell the charging state (Mambo): show it on the display, as FreedomTX
+// No LED to tell the charging state (Mambo): show it on the display, as
+// FreedomTX
 static void drawCharging(bool charging)
 {
   static uint8_t bars = 0;
@@ -194,7 +215,8 @@ static void drawCharging(bool charging)
   lcdDrawSolidFilledRect(x + w, y + 8, 4, h - 16);
   for (uint8_t i = 0; i < bars; i++)
     lcdDrawSolidFilledRect(x + 3 + i * 14, y + 3, 12, h - 6);
-  lcdDrawText(LCD_W / 2, y + h + 6, charging ? "CHARGING" : "CHARGED", CENTERED);
+  lcdDrawText(LCD_W / 2, y + h + 6, charging ? "CHARGING" : "CHARGED",
+              CENTERED);
   lcdRefresh();
 }
 #endif
@@ -202,15 +224,15 @@ static void drawCharging(bool charging)
 static void powerOffCharging(bool waitRelease)
 {
 #if !defined(LED_STRIP_GPIO)
-  constexpr uint32_t DRAW_PERIOD = 50;      // 500 ms
-  constexpr uint32_t BACKLIGHT_TIME = 1000; // 10 s
+  constexpr uint32_t DRAW_PERIOD = 50;       // 500 ms
+  constexpr uint32_t BACKLIGHT_TIME = 1000;  // 10 s
   const uint32_t start = get_tmr10ms();
   uint32_t lastDraw = start - DRAW_PERIOD;
   backlightFullOn();
 #endif
   uint8_t pressedCnt = 0;
-  // Charging LED as FreedomTX runPwrOffCharging(): red while charging, green once the
-  // charger reports "done" for CHARGING_TO_CHARGED_DELAY (5 s).
+  // Charging LED as FreedomTX runPwrOffCharging(): red while charging, green
+  // once the charger reports "done" for CHARGING_TO_CHARGED_DELAY (5 s).
   enum { LED_NONE, LED_RED, LED_GREEN } ledState = LED_NONE;
   uint32_t lastCharging = get_tmr10ms();
   while (usbPlugged()) {
@@ -219,7 +241,10 @@ static void powerOffCharging(bool waitRelease)
       // neither charging nor full: leave the LED as it is, as FreedomTX
     } else if (usbChargerLed()) {
       lastCharging = get_tmr10ms();
-      if (ledState != LED_RED) { tango2LedColour(25, 0, 0); ledState = LED_RED; }
+      if (ledState != LED_RED) {
+        tango2LedColour(25, 0, 0);
+        ledState = LED_RED;
+      }
     } else if (ledState != LED_GREEN && get_tmr10ms() - lastCharging >= 500) {
       tango2LedColour(0, 25, 0);
       ledState = LED_GREEN;
@@ -232,11 +257,11 @@ static void powerOffCharging(bool waitRelease)
     }
 #endif
     pressedCnt = pwrPressed() ? pressedCnt + 1 : 0;
-    if (pressedCnt >= 30) {         // about 300 ms, as FreedomTX (3 x 100 ms)
+    if (pressedCnt >= 30) {  // about 300 ms, as FreedomTX (3 x 100 ms)
       // wait for release so the startup does not see a "power off" press
       if (waitRelease)
         while (pwrPressed()) WDG_RESET();
-      return;                       // continue with a normal boot
+      return;  // continue with a normal boot
     }
     chargingTick();
   }
@@ -253,25 +278,27 @@ static void powerOffCharging(bool waitRelease)
 #endif
 
 #if defined(PWR_BUTTON_PRESS)
-// First boot after a (re)flash: the TBS bootloader jumps to the app without a reset, so the
-// app sees a plain power-on and would stay "off" when only the USB cable is plugged.
-// FreedomTX starts by itself after an update; do the same. The firmware is identified by
-// a checksum of the whole app area, kept in backup SRAM (the bootloader only uses 0..7).
+// First boot after a (re)flash: the TBS bootloader jumps to the app without a
+// reset, so the app sees a plain power-on and would stay "off" when only the
+// USB cable is plugged. FreedomTX starts by itself after an update; do the
+// same. The firmware is identified by a checksum of the whole app area, kept in
+// backup SRAM (the bootloader only uses 0..7).
 static constexpr uint32_t BKREG_FWID_IDX = 11;
 static bool firstBootAfterFlash = false;
 bool tango2FirstBootAfterFlash() { return firstBootAfterFlash; }
 
-// Boot that follows a shutdown with the USB cable plugged: boardOff() resets the MCU to wait in
-// powerOffCharging(), so the reset cause is "software" although the user is starting the radio with
-// the power key. Stock edgeTxInit() skips the startup animation after a software reset: this flag
+// Boot that follows a shutdown with the USB cable plugged: boardOff() resets
+// the MCU to wait in powerOffCharging(), so the reset cause is "software"
+// although the user is starting the radio with the power key. Stock
+// edgeTxInit() skips the startup animation after a software reset: this flag
 // tells it to treat the boot as a cold start.
 static bool chargeBoot = false;
 bool tango2ChargeBoot() { return chargeBoot; }
 
 static uint32_t firmwareId()
 {
-  // whole app area (720 KB, ~10 ms): hashing only the first 256 KB missed builds whose
-  // changes were all further up in the image
+  // whole app area (720 KB, ~10 ms): hashing only the first 256 KB missed
+  // builds whose changes were all further up in the image
   const uint32_t* p = (const uint32_t*)0x0800C000;
   uint32_t h = 0x811C9DC5u;
   for (unsigned i = 0; i < (0xB4000) / 4; i++) h = (h ^ p[i]) * 16777619u;
@@ -289,12 +316,13 @@ static void tango2AdcWait()
 #endif
 
 #if defined(LED_STRIP_GPIO) && !defined(BOOT)
-// Same as FreedomTX ledInit() (targets/tbs/led_driver.cpp): one-time setup of PB.11 as TIM2_CH4,
-// TIM2 at 800 kHz (84 MHz / 93) and DMA1 stream 6 channel 3, and then nothing: no periodic
-// frames. The Crossfire blob drives the status LED through this setup (it does not configure
-// the pin nor the DMA control register itself). EdgeTX's generic RGB LED driver (periodic
-// refresh timer) is not used: its frames collided with the blob's (random colours), and
-// leaving the strip unconfigured keeps the LED dark.
+// Same as FreedomTX ledInit() (targets/tbs/led_driver.cpp): one-time setup of
+// PB.11 as TIM2_CH4, TIM2 at 800 kHz (84 MHz / 93) and DMA1 stream 6 channel 3,
+// and then nothing: no periodic frames. The Crossfire blob drives the status
+// LED through this setup (it does not configure the pin nor the DMA control
+// register itself). EdgeTX's generic RGB LED driver (periodic refresh timer) is
+// not used: its frames collided with the blob's (random colours), and leaving
+// the strip unconfigured keeps the LED dark.
 static void tango2LedInit()
 {
   RCC->AHB1ENR |= RCC_AHB1ENR_GPIOBEN | RCC_AHB1ENR_DMA1EN;
@@ -314,31 +342,35 @@ static void tango2LedInit()
   TIM2->ARR = 92;
   TIM2->CCER |= TIM_CCER_CC4E;
   TIM2->BDTR = TIM_BDTR_MOE;
-  TIM2->CCMR2 = TIM_CCMR2_OC3M_2 | TIM_CCMR2_OC3M_0;           // force output high
-  TIM2->EGR = 1;                                               // restart
-  TIM2->DIER |= TIM_DIER_CC4DE;                                // DMA request on CC4
-  TIM2->CCMR2 = TIM_CCMR2_OC4M_2 | TIM_CCMR2_OC4M_1 | TIM_CCMR2_OC4PE;   // PWM mode 1, preload
-  DMA1_Stream6->CR = DMA_SxCR_CHSEL_0 | DMA_SxCR_CHSEL_1 |     // channel 3
-                     DMA_SxCR_DIR_0 | DMA_SxCR_MINC | DMA_SxCR_PSIZE_1 | DMA_SxCR_MSIZE_1;
+  TIM2->CCMR2 = TIM_CCMR2_OC3M_2 | TIM_CCMR2_OC3M_0;  // force output high
+  TIM2->EGR = 1;                                      // restart
+  TIM2->DIER |= TIM_DIER_CC4DE;                       // DMA request on CC4
+  TIM2->CCMR2 = TIM_CCMR2_OC4M_2 | TIM_CCMR2_OC4M_1 |
+                TIM_CCMR2_OC4PE;  // PWM mode 1, preload
+  DMA1_Stream6->CR = DMA_SxCR_CHSEL_0 | DMA_SxCR_CHSEL_1 |  // channel 3
+                     DMA_SxCR_DIR_0 | DMA_SxCR_MINC | DMA_SxCR_PSIZE_1 |
+                     DMA_SxCR_MSIZE_1;
 }
 
 #if __has_include("tango2_buildtime.h")
-#include "tango2_buildtime.h"   // optional, written by the build script: build id and time, only for the log
+#include "tango2_buildtime.h"  // optional, written by the build script: build id and time, only for the log
 #endif
 
 #if defined(PWR_BUTTON_PRESS)
-// One WS2812 frame, same as FreedomTX ledSetColour() (tbs/led_driver.cpp): 24 bits GRB, MSB
-// first, compare value 66 for a 1 and 24 for a 0 (ARR 92), 280 us reset gap, DMA1 stream 6 ->
-// TIM2->CCR4. FreedomTX uses it for the power-off charging LED (red = charging, green = full),
-// when the Crossfire blob is not running yet. Never call it once the blob runs (it owns TIM2).
+// One WS2812 frame, same as FreedomTX ledSetColour() (tbs/led_driver.cpp): 24
+// bits GRB, MSB first, compare value 66 for a 1 and 24 for a 0 (ARR 92), 280 us
+// reset gap, DMA1 stream 6 -> TIM2->CCR4. FreedomTX uses it for the power-off
+// charging LED (red = charging, green = full), when the Crossfire blob is not
+// running yet. Never call it once the blob runs (it owns TIM2).
 static uint32_t tango2LedBits[25] __DMA;
 
-// The blob rewrites the LED all the time (it breathes). To keep a colour of ours on it during an
-// alert (red, as stock EdgeTX does with its status LED) the blob's frames are cut off: no DMA request
-// from the LED timer, and the pin is a plain output held low (the WS2812 keeps the colour it last
-// latched). Release gives it back. Verified on the radio (builds 76 and 77, throttle and switch
-// warnings). Only used after start-up: the blob sets the LED timer up once, about 0.5 s after boot,
-// and would undo a hold made before.
+// The blob rewrites the LED all the time (it breathes). To keep a colour of
+// ours on it during an alert (red, as stock EdgeTX does with its status LED)
+// the blob's frames are cut off: no DMA request from the LED timer, and the pin
+// is a plain output held low (the WS2812 keeps the colour it last latched).
+// Release gives it back. Verified on the radio (builds 76 and 77, throttle and
+// switch warnings). Only used after start-up: the blob sets the LED timer up
+// once, about 0.5 s after boot, and would undo a hold made before.
 static bool tango2LedHeld;
 static uint32_t tango2LedHeldDier;
 static uint8_t tango2LedHeldRgb[3];
@@ -352,7 +384,7 @@ static void tango2LedSendFrame(uint8_t red, uint8_t green, uint8_t blue)
   for (int i = 0; i < 24; i++)
     tango2LedBits[i] = (rgb & (1u << (23 - i))) ? 66 : 24;
   tango2LedBits[24] = 0;
-  delay_us(300);                                  // reset gap (>= 280 us)
+  delay_us(300);  // reset gap (>= 280 us)
   TIM2->CR1 &= ~TIM_CR1_CEN;
   DMA1->HIFCR = DMA_HIFCR_CTCIF6 | DMA_HIFCR_CHTIF6 | DMA_HIFCR_CTEIF6 |
                 DMA_HIFCR_CDMEIF6 | DMA_HIFCR_CFEIF6;
@@ -366,16 +398,19 @@ static void tango2LedSendFrame(uint8_t red, uint8_t green, uint8_t blue)
 static bool tango2LedRelease()
 {
   if (!tango2LedHeld) return false;
-  GPIOB->MODER = (GPIOB->MODER & ~(3u << 22)) | (2u << 22);   // alternate function: TIM2 again
-  TIM2->DIER = (TIM2->DIER & ~TIM_DIER_CC4DE) | (tango2LedHeldDier & TIM_DIER_CC4DE);
+  GPIOB->MODER = (GPIOB->MODER & ~(3u << 22)) |
+                 (2u << 22);  // alternate function: TIM2 again
+  TIM2->DIER =
+      (TIM2->DIER & ~TIM_DIER_CC4DE) | (tango2LedHeldDier & TIM_DIER_CC4DE);
   tango2LedHeld = false;
   return true;
 }
 
-// Show a colour for a moment and let the blob take the LED back at once (charging LED, shutdown).
+// Show a colour for a moment and let the blob take the LED back at once
+// (charging LED, shutdown).
 static void tango2LedColour(uint8_t red, uint8_t green, uint8_t blue)
 {
-  tango2LedRelease();                             // a frame needs the timer to drive the pin
+  tango2LedRelease();  // a frame needs the timer to drive the pin
   tango2LedSendFrame(red, green, blue);
 }
 
@@ -383,11 +418,12 @@ static void tango2LedHold(uint8_t red, uint8_t green, uint8_t blue)
 {
   tango2LedRelease();
   tango2LedSendFrame(red, green, blue);
-  delay_us(100);                                  // let the frame being sent finish (25 bits)
+  delay_us(100);  // let the frame being sent finish (25 bits)
   tango2LedHeldDier = TIM2->DIER;
   TIM2->DIER &= ~TIM_DIER_CC4DE;
-  GPIOB->BSRR = 1u << (11 + 16);                  // PB.11 low
-  GPIOB->MODER = (GPIOB->MODER & ~(3u << 22)) | (1u << 22);   // general purpose output
+  GPIOB->BSRR = 1u << (11 + 16);  // PB.11 low
+  GPIOB->MODER =
+      (GPIOB->MODER & ~(3u << 22)) | (1u << 22);  // general purpose output
   tango2LedHeldRgb[0] = red;
   tango2LedHeldRgb[1] = green;
   tango2LedHeldRgb[2] = blue;
@@ -408,17 +444,20 @@ void boardInit()
 
   pwrInit();
 #if defined(PWR_BUTTON_PRESS)
-  // After a watchdog or software reset nobody holds the power key: take the power latch back
-  // first, not after the ~200 ms that the display and the other drivers need.
+  // After a watchdog or software reset nobody holds the power key: take the
+  // power latch back first, not after the ~200 ms that the display and the
+  // other drivers need.
   if (WAS_RESET_BY_WATCHDOG_OR_SOFTWARE()) {
     pwrOn();
   }
 
   {
-    // Revision from the HW_ID the TBS bootloader wrote to backup SRAM index 4 (HW_ID_RADIO):
-    // 0x0004000R (Tango 2) or 0x0004100R (Mambo), R = board revision. Anything else stays "unknown" (0).
+    // Revision from the HW_ID the TBS bootloader wrote to backup SRAM index 4
+    // (HW_ID_RADIO): 0x0004000R (Tango 2) or 0x0004100R (Mambo), R = board
+    // revision. Anything else stays "unknown" (0).
     uint32_t hwId = bkpRead(4);
-    hardwareOptions.pcbrev = ((hwId & ~0xFFu) == TBS_HW_ID_RADIO) ? (hwId & 0x0F) : 0;
+    hardwareOptions.pcbrev =
+        ((hwId & ~0xFFu) == TBS_HW_ID_RADIO) ? (hwId & 0x0F) : 0;
   }
 #endif
   boardInitModulePorts();
@@ -434,9 +473,10 @@ void boardInit()
 #endif
 
 #if defined(RADIO_FAMILY_TBS) && !defined(BOOT)
-  // The stick inputs have no ADC channel: the values come from the Crossfire blob. Feed them
-  // into the pipeline at the end of every ADC read, so they are valid also in the startup
-  // checks (throttle warning) which run before the mixer task.
+  // The stick inputs have no ADC channel: the values come from the Crossfire
+  // blob. Feed them into the pipeline at the end of every ADC read, so they are
+  // valid also in the startup checks (throttle warning) which run before the
+  // mixer task.
   tango2AdcDriver = _adc_driver;
   tango2AdcDriver.wait_completion = tango2AdcWait;
   if (!adcInit(&tango2AdcDriver))
@@ -462,12 +502,16 @@ void boardInit()
 #endif
 
 #if defined(TANGO2_BUILD_ID)
-  T2LOG("build %s, compiled %04d-%02d-%02d %02d:%02d:%02d", TANGO2_BUILD_ID, TANGO2_BUILD_YEAR,
-        TANGO2_BUILD_MONTH, TANGO2_BUILD_DAY, TANGO2_BUILD_HOUR, TANGO2_BUILD_MIN, TANGO2_BUILD_SEC);
+  T2LOG("build %s, compiled %04d-%02d-%02d %02d:%02d:%02d", TANGO2_BUILD_ID,
+        TANGO2_BUILD_YEAR, TANGO2_BUILD_MONTH, TANGO2_BUILD_DAY,
+        TANGO2_BUILD_HOUR, TANGO2_BUILD_MIN, TANGO2_BUILD_SEC);
 #endif
   T2LOG("firmware: %s", vers_stamp);
-  T2LOG("boot: pcbrev %d, reset by watchdog/software %d, power button pressed %d, usb %d",
-        (int)hardwareOptions.pcbrev, (int)WAS_RESET_BY_WATCHDOG_OR_SOFTWARE(), (int)pwrPressed(), (int)usbPlugged());
+  T2LOG(
+      "boot: pcbrev %d, reset by watchdog/software %d, power button pressed "
+      "%d, usb %d",
+      (int)hardwareOptions.pcbrev, (int)WAS_RESET_BY_WATCHDOG_OR_SOFTWARE(),
+      (int)pwrPressed(), (int)usbPlugged());
 
 #if defined(USB_CHARGER)
   usbChargerInit();
@@ -502,16 +546,17 @@ void boardInit()
 #if defined(LED_STRIP_GPIO)
       lcdOff();
 #endif
-      // key still held on return: the normal startup animation follows, as after a cold start
+      // key still held on return: the normal startup animation follows, as
+      // after a cold start
       powerOffCharging(false);
       chargeBoot = true;
       T2LOG("boot: from power-off charging, startup animation as a cold start");
     }
-  }
-  else if (!chargeRequested && !firstBootAfterFlash && !WAS_RESET_BY_WATCHDOG_OR_SOFTWARE() &&
-           !pwrPressed()) {
-    // Cold start without the power key: the USB cable woke up the MCU of a radio that is
-    // off (FreedomTX and the TBS/Jumper EdgeTX code go to power-off charging here too).
+  } else if (!chargeRequested && !firstBootAfterFlash &&
+             !WAS_RESET_BY_WATCHDOG_OR_SOFTWARE() && !pwrPressed()) {
+    // Cold start without the power key: the USB cable woke up the MCU of a
+    // radio that is off (FreedomTX and the TBS/Jumper EdgeTX code go to
+    // power-off charging here too).
     for (int i = 0; i < 4; i++) {
       usbPlugged();
       delay_ms(10);
@@ -526,16 +571,21 @@ void boardInit()
 #endif
 }
 
-#endif // !BOOT
+#endif  // !BOOT
 
-#if defined(LED_STRIP_GPIO) && defined(PWR_BUTTON_PRESS) && !defined(BOOT) && !defined(SIMU)
-// Status LED, stock EdgeTX logic (STATUS_LEDS, colours per phase in Radio Setup). The LED is the
-// blob's WS2812, so EdgeTX's ledRed()/ledGreen()/ledBlue() only remember the colour and it is shown
+#if defined(LED_STRIP_GPIO) && defined(PWR_BUTTON_PRESS) && !defined(BOOT) && \
+    !defined(SIMU)
+// Status LED, stock EdgeTX logic (STATUS_LEDS, colours per phase in Radio
+// Setup). The LED is the blob's WS2812, so EdgeTX's
+// ledRed()/ledGreen()/ledBlue() only remember the colour and it is shown
 // (tango2LedHold, which cuts the blob's frames) when the LED is ours:
-//  - the model's internal module is not Crossfire (external module, or none): the blob has nothing to
+//  - the model's internal module is not Crossfire (external module, or none):
+//  the blob has nothing to
 //    say, its "searching" breathing would be misleading;
-//  - an alert is on (LED_ERROR_BEGIN/END, throttle and switch warnings), also with the Crossfire.
-// Otherwise the LED goes back to the blob (link state). Applied from the menus task only.
+//  - an alert is on (LED_ERROR_BEGIN/END, throttle and switch warnings), also
+//  with the Crossfire.
+// Otherwise the LED goes back to the blob (link state). Applied from the menus
+// task only.
 static uint8_t tango2StatusRgb[3];
 static bool tango2StatusSet;
 static bool tango2LedAlert;
@@ -549,25 +599,31 @@ static void tango2StatusColour(uint8_t red, uint8_t green, uint8_t blue)
   tango2LedApply();
 }
 
-void ledRed()   { tango2StatusColour(25, 0, 0); }
+void ledRed() { tango2StatusColour(25, 0, 0); }
 void ledGreen() { tango2StatusColour(0, 25, 0); }
-void ledBlue()  { tango2StatusColour(0, 0, 25); }
-void ledOff()   { tango2StatusColour(0, 0, 0); }
-// The boot colour is the blob's own: nothing to remember (the generic weak one would store "off")
-void ledBoot()  {}
+void ledBlue() { tango2StatusColour(0, 0, 25); }
+void ledOff() { tango2StatusColour(0, 0, 0); }
+// The boot colour is the blob's own: nothing to remember (the generic weak one
+// would store "off")
+void ledBoot() {}
 
 #if defined(TANGO2_LOG)
-// What the blob could have undone after a hold (a yellow LED seen once after a cold start although the log said
-// "held green"): PB.11 mode (1 = our output, 2 = the timer's alternate function), the timer's DMA request, the
-// DMA stream and the timer. Logged at the hold, then once 1 s and once 5 s later, and in every heartbeat.
+// What the blob could have undone after a hold (a yellow LED seen once after a
+// cold start although the log said "held green"): PB.11 mode (1 = our output, 2
+// = the timer's alternate function), the timer's DMA request, the DMA stream
+// and the timer. Logged at the hold, then once 1 s and once 5 s later, and in
+// every heartbeat.
 static uint32_t tango2LedHoldTick;
 static uint8_t tango2LedChecks;
 
 void tango2LedLogRegs(const char* when)
 {
-  T2LOG("led regs %s: held %d, PB11 mode %u, TIM2 CC4DE %u CEN %u, DMA1_S6 EN %u NDTR %u", when, (int)tango2LedHeld,
-        (unsigned)((GPIOB->MODER >> 22) & 3u), (unsigned)((TIM2->DIER >> 12) & 1u), (unsigned)(TIM2->CR1 & 1u),
-        (unsigned)(DMA1_Stream6->CR & 1u), (unsigned)DMA1_Stream6->NDTR);
+  T2LOG(
+      "led regs %s: held %d, PB11 mode %u, TIM2 CC4DE %u CEN %u, DMA1_S6 EN %u "
+      "NDTR %u",
+      when, (int)tango2LedHeld, (unsigned)((GPIOB->MODER >> 22) & 3u),
+      (unsigned)((TIM2->DIER >> 12) & 1u), (unsigned)(TIM2->CR1 & 1u),
+      (unsigned)(DMA1_Stream6->CR & 1u), (unsigned)DMA1_Stream6->NDTR);
 }
 
 void tango2LedLogCheck()
@@ -587,18 +643,23 @@ void tango2LedLogCheck()
 void tango2LedApply()
 {
   if (!tango2StatusSet) return;
-  const bool crossfire = g_model.moduleData[INTERNAL_MODULE].type == MODULE_TYPE_CROSSFIRE;
-  // The LED is ours in an alert (red, also with the Crossfire) and while the model's internal module is not
-  // Crossfire (external RF or none: the blob has nothing to say). Otherwise it is the blob's (link state).
-  // Called again from the service loop so that a model change takes the LED or gives it back.
-  // The blob sets the LED timer up again ~0.5 s after boot and would undo an earlier hold: not before 0.8 s.
+  const bool crossfire =
+      g_model.moduleData[INTERNAL_MODULE].type == MODULE_TYPE_CROSSFIRE;
+  // The LED is ours in an alert (red, also with the Crossfire) and while the
+  // model's internal module is not Crossfire (external RF or none: the blob has
+  // nothing to say). Otherwise it is the blob's (link state). Called again from
+  // the service loop so that a model change takes the LED or gives it back. The
+  // blob sets the LED timer up again ~0.5 s after boot and would undo an
+  // earlier hold: not before 0.8 s.
   bool ours = tango2LedAlert || (!crossfire && get_tmr10ms() >= 80);
   if (ours) {
-    if (tango2LedHeld && tango2LedHeldRgb[0] == tango2StatusRgb[0] && tango2LedHeldRgb[1] == tango2StatusRgb[1] &&
+    if (tango2LedHeld && tango2LedHeldRgb[0] == tango2StatusRgb[0] &&
+        tango2LedHeldRgb[1] == tango2StatusRgb[1] &&
         tango2LedHeldRgb[2] == tango2StatusRgb[2])
       return;
     tango2LedHold(tango2StatusRgb[0], tango2StatusRgb[1], tango2StatusRgb[2]);
-    T2LOG("led: held %u,%u,%u", tango2StatusRgb[0], tango2StatusRgb[1], tango2StatusRgb[2]);
+    T2LOG("led: held %u,%u,%u", tango2StatusRgb[0], tango2StatusRgb[1],
+          tango2StatusRgb[2]);
 #if defined(TANGO2_LOG)
     tango2LedHoldTick = get_tmr10ms();
     tango2LedChecks = 0;
@@ -609,8 +670,9 @@ void tango2LedApply()
   }
 }
 
-// LED_ERROR_BEGIN()/LED_ERROR_END() (edgetx.h). Begin is called again at every pass of some alert
-// loops; End is also called at the end of edgeTxInit() (the end of the boot phase).
+// LED_ERROR_BEGIN()/LED_ERROR_END() (edgetx.h). Begin is called again at every
+// pass of some alert loops; End is also called at the end of edgeTxInit() (the
+// end of the boot phase).
 void tango2LedAlertBegin()
 {
   tango2LedAlert = true;
@@ -634,9 +696,10 @@ void boardOff()
 #endif
 
 #if !OLED_SCREEN || defined(BOOT)
-  // On the Tango 2 the OLED "backlight" is the panel itself. FreedomTX switches it off (BACKLIGHT_DISABLE, then
-  // only the steady LED tells the user to release the key): done below with lcdOff(), after the sleep icon
-  // has been drawn, once the blob is stopped.
+  // On the Tango 2 the OLED "backlight" is the panel itself. FreedomTX switches
+  // it off (BACKLIGHT_DISABLE, then only the steady LED tells the user to
+  // release the key): done below with lcdOff(), after the sleep icon has been
+  // drawn, once the blob is stopped.
   BACKLIGHT_DISABLE();
 #endif
 
@@ -646,16 +709,18 @@ void boardOff()
 #endif
 
 #if defined(RADIO_FAMILY_TBS) && !defined(BOOT)
-  // Stop the Crossfire (config saved, RF off) BEFORE waiting for the power button release, as FreedomTX
-  // does (boardOff in targets/tbs/board.cpp); stock EdgeTX has no such blob. While the button is still held
-  // the LED shows the blob's steady "yellow" (state 3, (255,128,0) >> 2): it tells the user to release the
-  // button, as on FreedomTX. It goes off after the release.
+  // Stop the Crossfire (config saved, RF off) BEFORE waiting for the power
+  // button release, as FreedomTX does (boardOff in targets/tbs/board.cpp);
+  // stock EdgeTX has no such blob. While the button is still held the LED shows
+  // the blob's steady "yellow" (state 3, (255,128,0) >> 2): it tells the user
+  // to release the button, as on FreedomTX. It goes off after the release.
   crossfireShutdown();
   T2LOG("boardOff: crossfireShutdown done before the release wait");
   crossfireSuspend();
   tango2LedColour(63, 32, 0);
   T2LOG("boardOff: blob stopped, LED steady yellow until the release");
-  lcdOff();   // the sleep icon goes away, only the LED tells the user to release the key
+  lcdOff();  // the sleep icon goes away, only the LED tells the user to release
+             // the key
 #endif
 
 #if defined(PWR_BUTTON_PRESS)
@@ -666,7 +731,8 @@ void boardOff()
     WDG_RESET();
   }
 #if !defined(BOOT)
-  T2LOG("boardOff: button released after %lu ms", (unsigned long)((get_tmr10ms() - releaseStart) * 10));
+  T2LOG("boardOff: button released after %lu ms",
+        (unsigned long)((get_tmr10ms() - releaseStart) * 10));
 #endif
 #endif
 
@@ -679,10 +745,12 @@ void boardOff()
   T2LOG("boardOff: power cut next");
   T2LOG_TIME("power cut");
 #if defined(TANGO2_LOG)
-  if (!sdMounted()) sdInit();   // edgeTxClose() unmounted the card: mount it again just to write the log
+  if (!sdMounted())
+    sdInit();  // edgeTxClose() unmounted the card: mount it again just to write
+               // the log
 #endif
   T2LOG_FILE("/CROSSFIRE/EEPROM.bin");
-  tango2LogFlush(true);   // last chance before SysTick stops
+  tango2LogFlush(true);  // last chance before SysTick stops
 #endif
 
   lcdOff();

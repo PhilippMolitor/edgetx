@@ -13,12 +13,11 @@
  * GNU General Public License for more details.
  */
 
-#include "gtests.h"
-
 #include "firmwares/boards.h"
 #include "firmwares/eeprominterface.h"
 #include "firmwares/generalsettings.h"
 #include "firmwares/moduledata.h"
+#include "gtests.h"
 
 // The Tango 2 combines properties no other radio has together: a 128x96 4-bit
 // OLED, the 128x64 name lengths, a 10..30 contrast range and an internal
@@ -79,7 +78,8 @@ TEST_F(Tango2, DefaultSettingsMatchFirmware)
 
 TEST_F(Tango2, InternalModuleIsCrossfireOnly)
 {
-  EXPECT_EQ(Boards::getDefaultInternalModules(board), (int)MODULE_TYPE_CROSSFIRE);
+  EXPECT_EQ(Boards::getDefaultInternalModules(board),
+            (int)MODULE_TYPE_CROSSFIRE);
   EXPECT_EQ(Boards::getSupportedInternalModules(board),
             QList<int>({(int)MODULE_TYPE_NONE, (int)MODULE_TYPE_CROSSFIRE}));
   EXPECT_TRUE(ModuleData::isAvailable(PULSES_CROSSFIRE, 0));
