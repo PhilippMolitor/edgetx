@@ -369,6 +369,12 @@
       "displayName": "TBS Tango 2",
       "inherits": "firmware",
       "cacheVariables": { "PCB": "TANGO2" }
+    },
+    {
+      "name": "mambo",
+      "displayName": "TBS Mambo experimental (external CRSF; internal RF disabled)",
+      "inherits": "firmware",
+      "cacheVariables": { "PCB": "MAMBO", "BOOTLOADER": false }
     }
   ],
   "buildPresets": [

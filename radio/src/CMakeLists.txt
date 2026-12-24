@@ -6,8 +6,8 @@ set(RADIO_LANGUAGES AR CN CZ DA DE EN ES FI FR HE IT JP KO NL PL PT RU SE SK TW 
 set(TTS_LANGUAGES AR CN CZ DA DE EN ES FI FR HE HU IT JP KO NL PL PT RU SE SK TW UA)
 
 set(PCB "X9D+" CACHE STRING "Radio type, one of: ${PCB_TYPES}")
-# TBS Tango 2 port: on its own line so that upstream edits of the PCB_TYPES line do not conflict with it
-list(APPEND PCB_TYPES TANGO2)
+# TBS radios: on their own line so that upstream edits of the PCB_TYPES line do not conflict with them
+list(APPEND PCB_TYPES TANGO2 MAMBO)
 set_property(CACHE PCB PROPERTY STRINGS ${PCB_TYPES})
 set(TRANSLATIONS "EN" CACHE STRING "Radio language, one of: ${RADIO_LANGUAGES}")
 set_property(CACHE TRANSLATIONS PROPERTY STRINGS ${RADIO_LANGUAGES})
@@ -124,6 +124,8 @@ elseif(PCB STREQUAL TANGO2)
   include(targets/tango2/CMakeLists.txt)
 elseif(PCB STREQUAL X9E OR PCB STREQUAL X9D+ OR PCB STREQUAL X9D OR PCB STREQUAL X7 OR PCB STREQUAL X9LITE OR PCB STREQUAL X9LITES OR PCB STREQUAL XLITE OR PCB STREQUAL XLITES)
   include(targets/taranis/CMakeLists.txt)
+elseif(PCB STREQUAL MAMBO)
+  include(targets/mambo/CMakeLists.txt)
 else()
   message(FATAL_ERROR "Unknown PCB '${PCB}'")
 endif()
@@ -874,7 +876,9 @@ else()
     )
 endif()
 
-if(CPU_FAMILY STREQUAL STM32)
+if(CPU_FAMILY STREQUAL STM32 AND PCB STREQUAL MAMBO)
+  include(${CMAKE_SOURCE_DIR}/cmake/MamboFlash.cmake)
+elseif(CPU_FAMILY STREQUAL STM32)
   # FIRMWARE_QSPI boards can only be firmware-flashed via flash-uf2 below;
   # the bootloader doesn't expose external QSPI/XSPI flash as a DFU segment.
   if(NOT FIRMWARE_QSPI)
