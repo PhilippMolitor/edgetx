@@ -17,6 +17,7 @@ def verify(elf_path, binary_path):
     if sys.flags.optimize:
         raise ValueError("Verification requires Python assertions enabled")
     flash = (0x0800C000, 0x080C0000)
+    bootloader = (0x08000000, 0xC000)  # TBS bootloader, start and size
     ram = (0x20000000, 0x20015000)
     ccm = (0x10000400, 0x10010000)
     ranges = [flash, ram, ccm]
@@ -29,6 +30,8 @@ def verify(elf_path, binary_path):
             if segment["p_type"] != "PT_LOAD":
                 continue
             address, size = segment["p_vaddr"], segment["p_memsz"]
+            if not segment["p_filesz"] and (address, size) == bootloader:
+                continue  # reserved by the linker script, holds no data
             assert any(inside(address, size, bounds) for bounds in ranges), (
                 "allocation outside Mambo application regions", hex(address), size)
             if segment["p_filesz"]:
@@ -43,24 +46,25 @@ def verify(elf_path, binary_path):
         assert reset == elf.header["e_entry"]
         symbols = elf.get_section_by_name(".symtab")
         named = {symbol.name: symbol for symbol in symbols.iter_symbols()} if symbols else {}
-        assert "mamboKernelSysTickHandler" not in named, "internal RF runtime linked"
-        assert not any("StartupBridge" in name for name in named), "internal RF bridge linked"
-        for irq, handler in ((10, "EXTI4_IRQHandler"),
+        # SysTick, EXTI10-15, DMA1 stream 2 and TIM13 serve the internal Tracer,
+        # the others the USART2 of the module bay.
+        for irq, handler in ((-1, "SysTick_Handler"),
+                             (10, "EXTI4_IRQHandler"),
+                             (13, "DMA1_Stream2_IRQHandler"),
                              (17, "DMA1_Stream6_IRQHandler"),
-                             (38, "USART2_IRQHandler")):
+                             (38, "USART2_IRQHandler"),
+                             (40, "EXTI15_10_IRQHandler"),
+                             (44, "TIM8_UP_TIM13_IRQHandler")):
             symbol = named.get(handler)
             assert symbol and symbol["st_info"]["bind"] == "STB_GLOBAL", (
-                "missing strong external CRSF IRQ handler", handler)
+                "missing strong IRQ handler", handler)
             entry, = struct.unpack_from("<I", vector.data(), (irq + 16) * 4)
-            assert entry == (symbol["st_value"] | 1), ("wrong CRSF IRQ vector", handler)
+            assert entry == (symbol["st_value"] | 1), ("wrong IRQ vector", handler)
             assert entry != (named["Default_Handler"]["st_value"] | 1), (
-                "CRSF IRQ points at default trap", handler)
-        required = {"_Z14mamboEarlyInitv", "_Z16mamboGimbalsReadv",
-                    "_Z24mamboExternalModulePowerb", "_Z27mamboExternalModuleShutdownv"}
-        assert required.issubset(named), "missing default Mambo board/bay support"
-        assert elf.get_section_by_name(".bootloader") is None or \
-            elf.get_section_by_name(".bootloader")["sh_size"] == 0
+                "IRQ points at default trap", handler)
         binary = binary_path.read_bytes()
+        # The Tango 2 has the same memory map: only the version string differs.
+        assert b"edgetx-mambo" in binary, "not a Mambo firmware"
         assert binary[:8] == vector.data()[:8]
         assert len(binary) == max(end for _, end in file_ranges) - flash[0]
         # Compare every file-backed load to its exact offset in the raw binary.

@@ -120,12 +120,10 @@ elseif(PCB STREQUAL N14)
   include(targets/n14/CMakeLists.txt)
 elseif(PCB STREQUAL STM32H7S78_DK)
   include(targets/stm32h7s78-dk/CMakeLists.txt)
-elseif(PCB STREQUAL TANGO2)
+elseif(PCB STREQUAL TANGO2 OR PCB STREQUAL MAMBO)
   include(targets/tango2/CMakeLists.txt)
 elseif(PCB STREQUAL X9E OR PCB STREQUAL X9D+ OR PCB STREQUAL X9D OR PCB STREQUAL X7 OR PCB STREQUAL X9LITE OR PCB STREQUAL X9LITES OR PCB STREQUAL XLITE OR PCB STREQUAL XLITES)
   include(targets/taranis/CMakeLists.txt)
-elseif(PCB STREQUAL MAMBO)
-  include(targets/mambo/CMakeLists.txt)
 else()
   message(FATAL_ERROR "Unknown PCB '${PCB}'")
 endif()
@@ -878,7 +876,8 @@ endif()
 
 if(CPU_FAMILY STREQUAL STM32 AND PCB STREQUAL MAMBO)
   include(${CMAKE_SOURCE_DIR}/cmake/MamboFlash.cmake)
-elseif(CPU_FAMILY STREQUAL STM32)
+elseif(CPU_FAMILY STREQUAL STM32 AND NOT PCB STREQUAL TANGO2)
+  # Not for the TBS radios: these targets write from 0x08000000, over the TBS bootloader.
   # FIRMWARE_QSPI boards can only be firmware-flashed via flash-uf2 below;
   # the bootloader doesn't expose external QSPI/XSPI flash as a DFU segment.
   if(NOT FIRMWARE_QSPI)

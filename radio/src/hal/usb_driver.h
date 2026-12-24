@@ -37,7 +37,7 @@ enum usbMode {
   USB_MASS_STORAGE_MODE,
   USB_SERIAL_MODE,
   USB_DFU_MODE,
-#if defined(RADIO_TANGO2)
+#if defined(RADIO_FAMILY_TBS)
   USB_AGENT_MODE,   // TBS Agent over USB HID; above USB_MAX_MODE: chosen from the USB menu, not from the settings
 #endif
 #if defined(USB_SERIAL)

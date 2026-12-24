@@ -39,7 +39,7 @@ void drawWheel(coord_t centrex, int16_t wval);
 void drawThrottle(coord_t centrex, int16_t tval);
 
 void drawProgressScreen(const char * title, const char * message, int num, int den);
-#if defined(RADIO_TANGO2) && !defined(BOOT)
+#if defined(RADIO_FAMILY_TBS) && !defined(BOOT)
 void drawDownload(bool crossfireUpdate);
 #endif
 #if defined(RADIO_CALIBRATION_HALL) && !defined(SIMU)

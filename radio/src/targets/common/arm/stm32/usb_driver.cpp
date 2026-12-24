@@ -173,7 +173,7 @@ extern USBD_HandleTypeDef hUsbDevice;
 extern "C" USBD_StorageTypeDef USBD_Storage_Interface_fops;
 extern USBD_CDC_ItfTypeDef USBD_Interface_fops;
 extern USBD_DFU_MediaTypeDef USBD_DFU_MEDIA_fops;
-#if defined(RADIO_TANGO2) && !defined(BOOT)
+#if defined(RADIO_FAMILY_TBS) && !defined(BOOT)
 extern "C" USBD_ClassTypeDef USBD_AGENT;
 #endif
 
@@ -207,7 +207,7 @@ void usbStart()
 #endif
       USBD_RegisterClass(&hUsbDevice, &USBD_HID);
       break;
-#if defined(RADIO_TANGO2)
+#if defined(RADIO_FAMILY_TBS)
     case USB_AGENT_MODE:
       // TBS Agent over vendor HID (targets/tango2/usbd_hid_agent.c)
       USBD_RegisterClass(&hUsbDevice, &USBD_AGENT);

@@ -1,5 +1,5 @@
 /*
- * Linker layout for TBS Tango 2 (STM32F407xG, 1MB flash).
+ * Linker layout for TBS Tango 2 and Mambo (STM32F407xG, 1MB flash).
  *
  * Differs from the generic stm32f40x layout in three ways:
  *

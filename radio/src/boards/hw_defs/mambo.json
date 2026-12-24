@@ -1,7 +1,7 @@
 {
   "identity": {
     "manufacturer": "TBS",
-    "model": "Mambo (experimental)",
+    "model": "Mambo",
     "usb_manufacturer": "TBS",
     "usb_product": "Mambo"
   },
@@ -249,7 +249,7 @@
   "hardware": {
     "has_audio_mute": true,
     "has_ext_module_support": true,
-    "has_int_module_support": false,
+    "has_int_module_support": true,
     "sport_max_baudrate": 400000,
     "cpu": "STM32F407xG",
     "cpu_type": "STM32F4"
@@ -275,23 +275,19 @@
     "rotary_encoder_gpio_pin_b": "LL_GPIO_PIN_10",
     "rotary_encoder_position": "(((ROTARY_ENCODER_GPIO->IDR >> 9) & 0x02) + ((ROTARY_ENCODER_GPIO->IDR >> 8) & 0x01))",
     "rotary_encoder_exti_line1": "LL_EXTI_LINE_8",
-    "rotary_encoder_exti_line2": "LL_EXTI_LINE_10",
+    "rotary_encoder_exti_line2": "LL_EXTI_LINE_8",
     "exti": [
       {
         "irq": "EXTI9_5_IRQ",
-        "priority": 5
-      },
-      {
-        "irq": "EXTI15_10_IRQ",
         "priority": 5
       }
     ],
     "rotary_encoder_exti_port": "LL_SYSCFG_EXTI_PORTA",
     "rotary_encoder_exti_sys_line1": "LL_SYSCFG_EXTI_LINE8",
-    "rotary_encoder_exti_sys_line2": "LL_SYSCFG_EXTI_LINE10",
-    "rotary_encoder_timer": "TIM10",
-    "rotary_encoder_timer_irqn": "TIM1_UP_TIM10_IRQn",
-    "rotary_encoder_timer_irqhandler": "TIM1_UP_TIM10_IRQHandler"
+    "rotary_encoder_exti_sys_line2": "LL_SYSCFG_EXTI_LINE8",
+    "rotary_encoder_timer": "TIM2",
+    "rotary_encoder_timer_irqn": "TIM2_IRQn",
+    "rotary_encoder_timer_irqhandler": "TIM2_IRQHandler"
   },
   "haptic": {
     "haptic_pwm": false,

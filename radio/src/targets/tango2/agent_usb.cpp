@@ -171,7 +171,7 @@ void sendDeviceInfo(uint8_t dst)
   *p++ = TYPE_DEVICE_INFO;
   *p++ = dst;
   *p++ = RADIO_ADDRESS;
-  static const char name[] = "Tango II";
+  static const char name[] = TBS_DEVICE_NAME;
   memcpy(p, name, sizeof(name));                     // with the terminating zero
   p += sizeof(name);
   put32(p, serial);

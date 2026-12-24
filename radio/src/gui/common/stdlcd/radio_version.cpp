@@ -32,7 +32,7 @@
 
 #include "fw_version.h"
 
-#if defined(RADIO_TANGO2) && !defined(SIMU)
+#if defined(RADIO_FAMILY_TBS) && !defined(SIMU)
   #include "targets/tango2/flash_backup.h"
 #endif
 
@@ -265,14 +265,14 @@ enum MenuRadioVersionItems
 #if defined(PXX2) || defined(CROSSFIRE)
   ITEM_RADIO_MODULES_VERSION,
 #endif
-#if defined(RADIO_TANGO2) && !defined(SIMU)
+#if defined(RADIO_FAMILY_TBS) && !defined(SIMU)
   ITEM_RADIO_FLASH_BACKUP,
 #endif
   ITEM_RADIO_VERSION_COUNT
 };
 
-#if defined(RADIO_TANGO2) && !defined(SIMU)
-// Tango 2 only, not in the translations on purpose. Reads the flash, never writes it.
+#if defined(RADIO_FAMILY_TBS) && !defined(SIMU)
+// TBS radios only, not in the translations on purpose. Reads the flash, never writes it.
 static void runFlashBackup()
 {
   static char title[24];   // the popup keeps the pointers
@@ -305,11 +305,21 @@ void menuRadioVersion(event_t event)
   lcdDrawText(FW, y, "HW Rev: ", SMLSIZE);
   lcdDrawNumber(lcdNextPos, y, hardwareOptions.pcbrev, SMLSIZE);
   y += FH;
+#elif defined(RADIO_MAMBO)
+  // no line of its own on the 64 pixel display
+  lcdDrawText(LCD_W - 7 * FWNUM, y - FH - 1, "HW Rev", SMLSIZE | RIGHT);
+  lcdDrawNumber(LCD_W - FWNUM, y - FH - 1, hardwareOptions.pcbrev, SMLSIZE | RIGHT);
 #endif
 
 #if defined(PCBTARANIS)
-  lcdDrawText(INDENT_WIDTH, y, STR_FIRMWARE_OPTIONS, menuVerticalPosition == ITEM_RADIO_FIRMWARE_OPTIONS ? INVERS : 0);
-  y += FH;
+#if defined(RADIO_MAMBO) && !defined(SIMU)
+  // two of the three items fit on the 64 pixel display
+  if (menuVerticalPosition != ITEM_RADIO_FLASH_BACKUP)
+#endif
+  {
+    lcdDrawText(INDENT_WIDTH, y, STR_FIRMWARE_OPTIONS, menuVerticalPosition == ITEM_RADIO_FIRMWARE_OPTIONS ? INVERS : 0);
+    y += FH;
+  }
   if (menuVerticalPosition == ITEM_RADIO_FIRMWARE_OPTIONS && event == EVT_KEY_BREAK(KEY_ENTER)) {
     s_editMode = EDIT_SELECT_FIELD;
     pushMenu(menuRadioFirmwareOptions);
@@ -325,7 +335,7 @@ void menuRadioVersion(event_t event)
   }
 #endif
 
-#if defined(RADIO_TANGO2) && !defined(SIMU)
+#if defined(RADIO_FAMILY_TBS) && !defined(SIMU)
   lcdDrawText(INDENT_WIDTH, y, "Save flash to SD", menuVerticalPosition == ITEM_RADIO_FLASH_BACKUP ? INVERS : 0);
   y += FH;
   if (menuVerticalPosition == ITEM_RADIO_FLASH_BACKUP && event == EVT_KEY_BREAK(KEY_ENTER)) {

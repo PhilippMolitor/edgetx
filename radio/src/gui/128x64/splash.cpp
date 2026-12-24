@@ -38,7 +38,7 @@ void drawSplash()
   lcdRefresh();
 }
 
-#if defined(RADIO_TANGO2) && !defined(BOOT)
+#if defined(RADIO_FAMILY_TBS) && !defined(BOOT)
 // Shown when the Crossfire blob asks for an update/reboot into the TBS bootloader
 // (CRSF_FLAG_SHOW_BOOTLOADER_ICON). Drawn with primitives: arrow pointing down onto a tray.
 void drawDownload(bool crossfireUpdate)

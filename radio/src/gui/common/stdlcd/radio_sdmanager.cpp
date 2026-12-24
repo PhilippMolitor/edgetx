@@ -401,8 +401,8 @@ void menuRadioSdManager(event_t _event)
 #endif
 #if defined(PCBTARANIS)
           if (!strcasecmp(ext, FIRMWARE_EXT)) {
-#if !defined(RADIO_TANGO2)
-            // Tango 2: TBS bootloader must never be overwritten.
+#if !defined(RADIO_FAMILY_TBS)
+            // TBS radios: the TBS bootloader must never be overwritten.
             if (isBootloader(lfn)) {
               POPUP_MENU_ADD_ITEM(STR_FLASH_BOOTLOADER);
             }

@@ -130,7 +130,7 @@ static const char* writeInfo(const char* path, const char* name, uint32_t optcr,
   char text[512];
   const uint8_t level = rdpLevel(optcr);
   const int len = snprintf(text, sizeof(text),
-      "TBS Tango 2 internal flash backup, compared with the flash after writing\r\n"
+      "TBS " TBS_RADIO_NAME " internal flash backup, compared with the flash after writing\r\n"
       "File: %s\r\n"
       "Address: 0x%08lX\r\n"
       "Size: %lu bytes\r\n"

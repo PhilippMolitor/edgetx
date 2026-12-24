@@ -372,9 +372,9 @@
     },
     {
       "name": "mambo",
-      "displayName": "TBS Mambo experimental (external CRSF; internal RF disabled)",
+      "displayName": "TBS Mambo",
       "inherits": "firmware",
-      "cacheVariables": { "PCB": "MAMBO", "BOOTLOADER": false }
+      "cacheVariables": { "PCB": "MAMBO" }
     }
   ],
   "buildPresets": [

@@ -76,6 +76,7 @@ extern HardwareOptions hardwareOptions;
 // controlled via CRSF_FLAG_RF_OFF in shared memory (see crossfireShutdown()).
 // The internal module port is virtual (CrossfireSharedSerialDriver): EdgeTX's
 // CRSF frames go to the blob's crsf_rx FIFO. RF power/state stays blob-managed.
+#if defined(LED_STRIP_GPIO)
 // Status LED (STATUS_LEDS): EdgeTX's colour logic on the blob's WS2812, see board.cpp
 void ledRed();
 void ledGreen();
@@ -88,6 +89,15 @@ void tango2LedLogRegs(const char* when);   // log what the LED hold looks like i
 void tango2LedLogCheck();                  // 1 s and 5 s after a hold (menus loop)
 #endif
 bool tango2LedIsHeld();   // status LED held by us (blob frames cut); for the log
+#else
+// no status LED (Mambo)
+inline void tango2LedApply() {}
+#if defined(TANGO2_LOG)
+inline void tango2LedLogRegs(const char*) {}
+inline void tango2LedLogCheck() {}
+#endif
+inline bool tango2LedIsHeld() { return false; }
+#endif
 
 #if defined(INTERNAL_MODULE_CRSF) && !defined(BOOT) && !defined(SIMU)
 // As FreedomTX: the blob's RF follows the model's internal module (CRSF_FLAG_RF_OFF).
@@ -108,7 +118,7 @@ void crossfireSetRfOff(bool off);
 // Trainer
 #define SLAVE_MODE()                    (g_model.trainerData.mode == TRAINER_MODE_SLAVE)
 
-// No physical function switches on the Tango 2
+// No physical function switches
 #define NUM_FUNCTIONS_SWITCHES          0
 #define NUM_TRIMS                       4
 #define NUM_TRIMS_KEYS                  (NUM_TRIMS * 2)
@@ -136,7 +146,7 @@ void pwrResetHandler();
 }
 #endif
 
-// Battery: 1S LiPo (Tango 2 internal single-cell pack)
+// Battery: one lithium cell, or two in parallel (Mambo)
 // Thresholds from FreedomTX board.h (source of truth).
 #define BATTERY_WARN                    34   // 3.4V
 #define BATTERY_CRITICAL                33   // 3.3V
@@ -145,6 +155,19 @@ void pwrResetHandler();
 #define BATTERY_TYPE_FIXED
 
 // Board revision, from the HW_ID the TBS bootloader leaves in backup SRAM (BKREG_HW_ID_RADIO, low byte).
+#if defined(RADIO_MAMBO)
+#define TBS_HW_ID_RADIO                 0x00041000u
+#define TBS_RADIO_NAME                  "Mambo"
+#define TBS_DEVICE_NAME                 "Mambo"     // name in TBS Agent, as FreedomTX
+enum {
+  PCBREV_Mambo_Unknown = 0,
+  PCBREV_Mambo_V1,
+  PCBREV_Mambo_V2,
+};
+#else
+#define TBS_HW_ID_RADIO                 0x00040000u
+#define TBS_RADIO_NAME                  "Tango 2"
+#define TBS_DEVICE_NAME                 "Tango II"  // name in TBS Agent, as FreedomTX
 enum {
   PCBREV_Tango2_Unknown = 0,
   PCBREV_Tango2_V1,
@@ -154,12 +177,19 @@ enum {
 #define IS_PCBREV_01()                  (hardwareOptions.pcbrev == PCBREV_Tango2_V1)
 #define IS_PCBREV_02()                  (hardwareOptions.pcbrev == PCBREV_Tango2_V2)
 #define IS_PCBREV_03()                  (hardwareOptions.pcbrev == PCBREV_Tango2_V3)
+#endif
 
+#if defined(RADIO_MAMBO)
+// Voltage in 10 mV = 1000 * adc / BATTERY_DIVIDER, with adc = 12-bit reading / 2 (Vref 3.00 V, divider 2/3).
+// FreedomTX BATT_SCALE 4.55, times 1000, on every revision.
+#define BATTERY_DIVIDER                 4550
+#else
 // Voltage in 10 mV = 1000 * adc / BATTERY_DIVIDER, with adc = 12-bit reading / 2 (Vref 3.07 V, divider 2/3).
 // FreedomTX BATT_SCALE 4.446 (V1) and BATT_SCALE2 4.162 (every other revision, also an unknown one),
 // times 1000. (TBS's EdgeTX fork uses 4326 for V2/V3 instead of 4162.)
 // Fine tuning: Radio Setup > Hardware > battery calibration.
 #define BATTERY_DIVIDER                 (IS_PCBREV_01() ? 4446 : 4162)
+#endif
 #define VOLTAGE_DROP                    0
 
 // Backlight
@@ -179,9 +209,15 @@ void backlightEnable(uint8_t level);
 
 // LCD
 #define IS_LCD_RESET_NEEDED()           true
+#if defined(RADIO_MAMBO)
+#define LCD_CONTRAST_MIN                0
+#define LCD_CONTRAST_MAX                255
+#define LCD_CONTRAST_DEFAULT            159
+#else
 #define LCD_CONTRAST_MIN                10
 #define LCD_CONTRAST_MAX                30
 #define LCD_CONTRAST_DEFAULT            20
+#endif
 
 void lcdInit();
 void lcdInitFinish();
@@ -195,6 +231,9 @@ void lcdLogStats();   // one log line with the cost of lcdRefresh() since the la
 #endif
 #else
 #define lcdRefreshWait()
+#if defined(TANGO2_LOG)
+inline void lcdLogStats() {}
+#endif
 #endif
 
 #if defined(SIMU) || !defined(__cplusplus)
