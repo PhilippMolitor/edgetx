@@ -50,3 +50,17 @@ files. Dates are the months in which the changes were made; the git history has 
    https://github.com/LeoH2K/edgetx-mambo (MAMBO_EDGETX_PORT.md) and https://github.com/LeoH2K/edgetx (branch mambo).
    The handling in crossfire_driver.cpp was written for this driver from his description; the places are marked
    "Mambo" in the source.
+
+
+5. TBS Mambo target
+
+   The Mambo is built from the Tango 2 target. The work of others in it:
+
+   - Ilya's Mambo port, EdgeTX pull request 7907 (GPLv2), merged with its commits: https://github.com/EdgeTX/edgetx/pull/7907
+     From it: tools/mambo-flash/, cmake/MamboFlash.cmake, cmake/RunMamboFlash.cmake, the start of
+     radio/src/boards/hw_defs/mambo.json, and the polled rotary encoder.
+   - Leo H2K's Mambo port of EdgeTX (see section 4): the default mixes for the switches, and what was seen on a real Mambo.
+   - FreedomTX (TBS): pin assignments, trim key levels, LCD start-up sequence and battery divider in
+     radio/src/targets/mambo/ and radio/src/targets/tango2/board.h.
+
+   Files without a comment header modified for the Mambo in 2026-12: those of sections 1 and 2, CMakePresets.json.
