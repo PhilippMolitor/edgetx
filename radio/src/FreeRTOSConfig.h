@@ -50,8 +50,8 @@ uint32_t timersGetRunTimeCounter(void);
 #endif
 #define configCPU_CLOCK_HZ              ( SystemCoreClock )
 #define configTICK_RATE_HZ              ( ( TickType_t ) 1000 )
-#if defined(RADIO_TANGO2)
-  #define configMAX_PRIORITIES          ( 6 )  // one more for the Crossfire task
+#if defined(RADIO_TANGO2) || defined(RADIO_MAMBO)
+  #define configMAX_PRIORITIES          ( 6 )  // one more for the TBS RF firmware task (Crossfire / Tracer)
 #else
   #define configMAX_PRIORITIES          ( 5 )
 #endif
@@ -146,7 +146,12 @@ header file. */
 standard names. */
 #define vPortSVCHandler SVC_Handler
 #define xPortPendSVHandler PendSV_Handler
+#if defined(TBS_BLOB_SYSTICK_GUARD)
+// Tango 2 / Mambo: the closed TBS RF firmware may reprogram SysTick. targets/tango2/crossfire_driver.cpp
+// owns SysTick_Handler, repairs the timer and then calls xPortSysTickHandler().
+#else
 #define xPortSysTickHandler SysTick_Handler
+#endif
 #if defined(DEBUG_SEGGER_SYSVIEW)
 #include "SEGGER_SYSVIEW_FreeRTOS.h"
 #endif

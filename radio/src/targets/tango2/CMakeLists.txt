@@ -186,6 +186,8 @@ endif()
 # Crossfire co-processor driver — firmware only (needs FreeRTOS, not in bootloader)
 if(INTERNAL_MODULE_CRSF)
   target_sources(board PRIVATE ${TARGET_SRC_DIR}/crossfire_driver.cpp)
+  # crossfire_driver.cpp owns SysTick_Handler (see FreeRTOSConfig.h): define it only together with the driver
+  add_definitions(-DTBS_BLOB_SYSTICK_GUARD)
   target_sources(board PRIVATE ${TARGET_SRC_DIR}/crossfire_sd.cpp)
   target_sources(board PRIVATE ${TARGET_SRC_DIR}/agent_usb.cpp)
   target_sources(board PRIVATE ${TARGET_SRC_DIR}/tango2_log.cpp)
