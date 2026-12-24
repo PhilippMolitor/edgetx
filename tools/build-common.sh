@@ -38,6 +38,9 @@ get_target_build_options() {
         tango2)
             BUILD_OPTIONS+="-DPCB=TANGO2"
             ;;
+        mambo)
+            BUILD_OPTIONS+="-DPCB=MAMBO"
+            ;;
         tx12)
             BUILD_OPTIONS+="-DPCB=X7 -DPCBREV=TX12"
             ;;

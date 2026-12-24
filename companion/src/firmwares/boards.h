@@ -109,6 +109,7 @@ namespace Board {
     BOARD_JUMPER_T18H7,
     BOARD_BETAFPV_N14,
     BOARD_TBS_TANGO2,
+    BOARD_TBS_MAMBO,
     BOARD_TYPE_COUNT,
     BOARD_TYPE_MAX = BOARD_TYPE_COUNT - 1
   };
@@ -750,6 +751,16 @@ inline bool IS_TBS_TANGO2(Board::Type board)
   return board == Board::BOARD_TBS_TANGO2;
 }
 
+inline bool IS_TBS_MAMBO(Board::Type board)
+{
+  return board == Board::BOARD_TBS_MAMBO;
+}
+
+inline bool IS_FAMILY_TBS(Board::Type board)
+{
+  return IS_TBS_TANGO2(board) || IS_TBS_MAMBO(board);
+}
+
 inline bool IS_FAMILY_T12(Board::Type board)
 {
   return board == Board::BOARD_BETAFPV_LR3PRO ||
@@ -776,7 +787,8 @@ inline bool IS_FAMILY_T12(Board::Type board)
          board == Board::BOARD_RADIOMASTER_MT12 ||
          board == Board::BOARD_RADIOMASTER_POCKET ||
          board == Board::BOARD_RADIOMASTER_ZORRO ||
-         board == Board::BOARD_TBS_TANGO2;
+         board == Board::BOARD_TBS_TANGO2 ||
+         board == Board::BOARD_TBS_MAMBO;
 }
 
 inline bool IS_FLYSKY_NV14(Board::Type board)
