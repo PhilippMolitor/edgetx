@@ -51,9 +51,9 @@ void drawDownload(bool crossfireUpdate)
     lcdDrawSolidHorizontalLine(cx - (13 - i), top + 20 + i, 2 * (13 - i) + 1, FORCE);
   }
   lcdDrawSolidFilledRect(cx - 20, top + 38, 41, 4, FORCE);
-  lcdDrawCenteredText(top + 48, "DOWNLOAD", 0);
+  lcdDrawCenteredText(top + 48, STR_TBS_DOWNLOAD, 0);
   if (crossfireUpdate) {
-    lcdDrawCenteredText(LCD_H - FH, "UPDATE CROSSFIRE", 0);
+    lcdDrawCenteredText(LCD_H - FH, STR_TBS_UPDATE_RF, 0);
   }
   lcdRefresh();
   lcdRefreshWait();

@@ -109,11 +109,6 @@ void openUsbMenu()
 
 #else
 
-#if defined(RADIO_FAMILY_TBS)
-// TBS radios only: TBS Agent over USB (targets/tango2/agent_usb.cpp). Not in the translations on purpose.
-static const char STR_USB_AGENT_TBS[] = "USB Agent (HID)";
-#endif
-
 void onUSBConnectMenu(const char *result)
 {
   if (result == STR_USB_MASS_STORAGE) {
@@ -127,7 +122,7 @@ void onUSBConnectMenu(const char *result)
   }
 #endif
 #if defined(RADIO_FAMILY_TBS)
-  else if (result == STR_USB_AGENT_TBS) {
+  else if (result == STR_USB_AGENT) {
     setSelectedUsbMode(USB_AGENT_MODE);
   }
 #endif
@@ -141,7 +136,7 @@ void openUsbMenu()
   if (popupMenuHandler != onUSBConnectMenu) {
     POPUP_MENU_TITLE(STR_SELECT_MODE);
 #if defined(RADIO_FAMILY_TBS)
-    POPUP_MENU_START(onUSBConnectMenu, 4, STR_USB_JOYSTICK, STR_USB_MASS_STORAGE, STR_USB_AGENT_TBS, STR_USB_SERIAL);
+    POPUP_MENU_START(onUSBConnectMenu, 4, STR_USB_JOYSTICK, STR_USB_MASS_STORAGE, STR_USB_AGENT, STR_USB_SERIAL);
 #elif defined(USB_SERIAL)
     POPUP_MENU_START(onUSBConnectMenu, 3, STR_USB_JOYSTICK, STR_USB_MASS_STORAGE, STR_USB_SERIAL);
 #else

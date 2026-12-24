@@ -272,7 +272,7 @@ enum MenuRadioVersionItems
 };
 
 #if defined(RADIO_FAMILY_TBS) && !defined(SIMU)
-// TBS radios only, not in the translations on purpose. Reads the flash, never writes it.
+// TBS radios only. Reads the flash, never writes it.
 static void runFlashBackup()
 {
   static char title[24];   // the popup keeps the pointers
@@ -280,10 +280,10 @@ static void runFlashBackup()
 
   const char * error = tango2BackupFlash(backup, drawProgressScreen);
   if (error) {
-    POPUP_WARNING("Backup failed", error);
+    POPUP_WARNING(STR_TBS_BACKUP_FAILED, error);
   }
   else {
-    snprintf(title, sizeof(title), "Backup OK, RDP %u", backup.rdpLevel);
+    snprintf(title, sizeof(title), STR_TBS_BACKUP_OK, backup.rdpLevel);
     POPUP_WARNING(title, backup.name);
   }
 }
@@ -302,12 +302,12 @@ void menuRadioVersion(event_t event)
   y += FH;
   lcdDrawText(FW, y, "Sergio de Falco", SMLSIZE);
   y += FH;
-  lcdDrawText(FW, y, "HW Rev: ", SMLSIZE);
+  lcdDrawText(FW, y, STR_TBS_HW_REV ": ", SMLSIZE);
   lcdDrawNumber(lcdNextPos, y, hardwareOptions.pcbrev, SMLSIZE);
   y += FH;
 #elif defined(RADIO_MAMBO)
   // no line of its own on the 64 pixel display
-  lcdDrawText(LCD_W - 7 * FWNUM, y - FH - 1, "HW Rev", SMLSIZE | RIGHT);
+  lcdDrawText(LCD_W - 7 * FWNUM, y - FH - 1, STR_TBS_HW_REV, SMLSIZE | RIGHT);
   lcdDrawNumber(LCD_W - FWNUM, y - FH - 1, hardwareOptions.pcbrev, SMLSIZE | RIGHT);
 #endif
 
@@ -336,7 +336,7 @@ void menuRadioVersion(event_t event)
 #endif
 
 #if defined(RADIO_FAMILY_TBS) && !defined(SIMU)
-  lcdDrawText(INDENT_WIDTH, y, "Save flash to SD", menuVerticalPosition == ITEM_RADIO_FLASH_BACKUP ? INVERS : 0);
+  lcdDrawText(INDENT_WIDTH, y, STR_TBS_SAVE_FLASH, menuVerticalPosition == ITEM_RADIO_FLASH_BACKUP ? INVERS : 0);
   y += FH;
   if (menuVerticalPosition == ITEM_RADIO_FLASH_BACKUP && event == EVT_KEY_BREAK(KEY_ENTER)) {
     runFlashBackup();

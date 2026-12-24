@@ -73,9 +73,9 @@ static const int16_t point_pos[CALIB_POINT_COUNT][2] = {
   {-1024, 0}, {-1024, -1024}, {0, -1024}, {1024, -1024}};
 
 static const char * const pointText[CALIB_POINT_COUNT] = {
-  "HOLD STICK AT CENTER", "HOLD AT MIDDLE RIGHT", "HOLD AT TOP RIGHT",
-  "HOLD AT TOP MIDDLE", "HOLD AT TOP LEFT", "HOLD AT MIDDLE LEFT",
-  "HOLD AT BOTTOM LEFT", "HOLD AT BOTTOM MIDDLE", "HOLD AT BOTTOM RIGHT"};
+  STR_HALL_CENTER, STR_HALL_MIDDLE_RIGHT, STR_HALL_TOP_RIGHT,
+  STR_HALL_TOP_MIDDLE, STR_HALL_TOP_LEFT, STR_HALL_MIDDLE_LEFT,
+  STR_HALL_BOTTOM_LEFT, STR_HALL_BOTTOM_MIDDLE, STR_HALL_BOTTOM_RIGHT};
 
 void menuCommonCalib(event_t event)
 {
@@ -141,10 +141,10 @@ void menuCommonCalib(event_t event)
     case CALIB_START:
       // START CALIBRATION
       lcdDrawText(LCD_W/2, MENU_HEADER_HEIGHT+FH, STR_MENUTOSTART, CENTERED);
-      lcdDrawText(LCD_W/2, MENU_HEADER_HEIGHT+2*FH, "[MENU] standard only", CENTERED);
-      lcdDrawText(15, MENU_HEADER_HEIGHT+4*FH, "LEFT", gimSelect == GIMBAL_LEFT_SEL ? INVERS : 0);
-      lcdDrawText(53, MENU_HEADER_HEIGHT+4*FH, "BOTH", gimSelect == GIMBAL_BOTH_SEL ? INVERS : 0);
-      lcdDrawText(90, MENU_HEADER_HEIGHT+4*FH, "RIGHT", gimSelect == GIMBAL_RIGHT_SEL ? INVERS : 0);
+      lcdDrawText(LCD_W/2, MENU_HEADER_HEIGHT+2*FH, STR_HALL_STANDARD_ONLY, CENTERED);
+      lcdDrawText(15, MENU_HEADER_HEIGHT+4*FH, STR_HALL_LEFT, gimSelect == GIMBAL_LEFT_SEL ? INVERS : 0);
+      lcdDrawText(53, MENU_HEADER_HEIGHT+4*FH, STR_HALL_BOTH, gimSelect == GIMBAL_BOTH_SEL ? INVERS : 0);
+      lcdDrawText(90, MENU_HEADER_HEIGHT+4*FH, STR_HALL_RIGHT, gimSelect == GIMBAL_RIGHT_SEL ? INVERS : 0);
       crossfireSetGimSelect(gimSelect);
       count = POINT_CAL_COUNTDOWN;
       countdownSec = get_tmr10ms() / 100;
@@ -180,8 +180,8 @@ void menuCommonCalib(event_t event)
     }
 
     case CALIB_CAL_POINTS:
-      lcdDrawText(LCD_W/2, MENU_HEADER_HEIGHT+4*FH, "CALCULATING CONSTANTS", INVERS|CENTERED);
-      lcdDrawText(LCD_W/2, MENU_HEADER_HEIGHT+2*FH, "RELEASE THE STICK", CENTERED);
+      lcdDrawText(LCD_W/2, MENU_HEADER_HEIGHT+4*FH, STR_HALL_CALCULATING, INVERS|CENTERED);
+      lcdDrawText(LCD_W/2, MENU_HEADER_HEIGHT+2*FH, STR_HALL_RELEASE, CENTERED);
       // The blob runs above the menus task and computes for ~15 s without releasing the CPU
       // (screen and mixer stand still): show this page first, start the computation on the
       // next call, once the frame has been sent.
@@ -200,9 +200,9 @@ void menuCommonCalib(event_t event)
     case CALIB_MOVE_STICKS:
       crossfireSetStickState(BLOB_STICKS_RUNNING);
       // as FreedomTX: along the axes only (a "+"), no corners, or the end stops are read too high
-      lcdDrawText(LCD_W/2, MENU_HEADER_HEIGHT, "MOVE IN \"+\" PATTERN", INVERS|CENTERED);
+      lcdDrawText(LCD_W/2, MENU_HEADER_HEIGHT, STR_HALL_MOVE, INVERS|CENTERED);
       lcdDrawText(LCD_W/2, MENU_HEADER_HEIGHT+FH,
-                  adcGetMaxInputs(ADC_INPUT_FLEX) > 0 ? "AND TURN THE POTS" : "TO THE END STOPS", CENTERED);
+                  adcGetMaxInputs(ADC_INPUT_FLEX) > 0 ? STR_HALL_TURN_POTS : STR_HALL_END_STOPS, CENTERED);
       lcdDrawText(LCD_W/2, MENU_HEADER_HEIGHT+2*FH, STR_MENUWHENDONE, CENTERED);
       adcCalibSetMinMax();
       break;
