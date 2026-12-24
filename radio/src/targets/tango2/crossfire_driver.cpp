@@ -53,7 +53,6 @@
 #if defined(LUA)
 #include "lua/lua_states.h"
 #endif
-#include "edgetx.h"
 #include "telemetry/telemetry.h"
 #include "debug.h"
 #include "hal/watchdog_driver.h"
@@ -64,6 +63,9 @@
 
 #include <string.h>
 #include <cstdio>
+
+// Update screen, drawn by the GUI (gui/128x64). Declared here so that the driver does not include GUI headers.
+void drawDownload(bool crossfireUpdate);
 
 // ---------------------------------------------------------------------------
 // Crossfire task wrapper stack.

@@ -175,8 +175,8 @@ bool isBacklightEnabled()
 void backlightInit()
 {
   gpio_init_af(BACKLIGHT_GPIO, BACKLIGHT_GPIO_AF, GPIO_PIN_SPEED_LOW);
-  stm32_timer_enable_clock(BACKLIGHT_TIMER);  
-  
+  stm32_timer_enable_clock(BACKLIGHT_TIMER);
+
   BACKLIGHT_TIMER->ARR = 100;
   BACKLIGHT_TIMER->PSC = BACKLIGHT_TIMER_FREQ / 50000 - 1; // 20us * 100 = 2ms => 500Hz
   BACKLIGHT_TIMER->CCMR1 = TIM_CCMR1_OC1M_1 | TIM_CCMR1_OC1M_2; // PWM

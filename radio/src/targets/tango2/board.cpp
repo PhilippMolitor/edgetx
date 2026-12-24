@@ -62,7 +62,11 @@ void boardBLInit()
 #endif // BOOT
 
 #if !defined(BOOT)
-  #include "edgetx.h"
+  #include "hal/led_driver.h"
+  #include "keys.h"
+  #include "lcd.h"
+  #include "myeeprom.h"
+  #include "status_led.h"
   #include "tasks/mixer_task.h"
 #endif
 

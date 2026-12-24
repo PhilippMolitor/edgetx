@@ -37,10 +37,6 @@
 #include "hal/abnormal_reboot.h"
 #include "timers_driver.h"
 
-#if !defined(BOOT)
-  #include "edgetx.h"
-#endif
-
 // TBS Tango 2 display: 128x96 4-bit grey OLED (SSD1327-class), 4-wire SPI on SPI3.
 // FreedomTX drives it with the init sequence below (targets/tbs/lcd_driver_spi.cpp).
 //
