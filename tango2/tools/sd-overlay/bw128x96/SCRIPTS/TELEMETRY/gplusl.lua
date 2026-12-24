@@ -39,7 +39,7 @@ local function bg_func()
 	if getValue(my_gpsId) ~= 0 then
 		local gps = getValue(my_gpsId)
 		latitude, longitude = gps.lat, gps.lon
-	end	
+	end
 end
 
 
