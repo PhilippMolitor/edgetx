@@ -9,8 +9,7 @@
  * TBS Tango 2 hardware abstraction layer.
  *
  * Source of truth: freedomtx/radio/src/targets/tbs/hal.h (RADIO_TANGO section).
- * Pin assignments verified against FreedomTX. [TODO] markers indicate pins not
- * present in FreedomTX hal.h and still requiring PCB trace confirmation.
+ * Pin assignments verified against FreedomTX.
  */
 
 #pragma once
@@ -23,13 +22,13 @@
 #else
 
 // CPU and peripheral clock frequencies (CPU_FREQ, PERI1/2_FREQUENCY, TIMER_MULT_APB1/2) and the
-// millisecond and mixer scheduler timers now come from the generated hal_settings.h
+// millisecond and mixer scheduler timers come from the generated hal_settings.h
 // (hw_defs/tango2.json, "timers"). STM32F407 at 168 MHz (PLL_M=4, PLL_N=168, P=2, HSE=8 MHz).
 
 // ---------------------------------------------------------------------------
-// Rotary encoder, haptic and USB pins now come from the generated hal_settings.h
+// Rotary encoder, haptic and USB pins come from the generated hal_settings.h
 // (hw_defs/tango2.json: "rotenc", "haptic", "usb").
-// Rotary: PA.8 = A, PA.10 = B [VERIFIED vs freedomtx hal.h]; only A raises an interrupt, B is read
+// Rotary: PA.8 = A, PA.10 = B; only A raises an interrupt, B is read
 // from IDR on each A edge (no ROTARY_ENCODER_EXTI_LINE2: EXTI10..13 belong to the blob). TIM5 is not
 // available either (the blob's time base): the debounce timer is TIM4. Haptic: PB.0 = TIM3_CH3 (AF2).
 // ---------------------------------------------------------------------------
@@ -56,19 +55,19 @@
 #define ADC_DMA_STREAM                   LL_DMA_STREAM_4
 #define ADC_DMA_CHANNEL                  LL_DMA_CHANNEL_0
 
-// Battery voltage  [VERIFIED: PB.01 = ADC1_IN9 — freedomtx hal.h ADC_GPIO_PIN_BATT]
+// Battery voltage  (PB.01 = ADC1_IN9)
 #define ADC_GPIO_PIN_BATT                GPIO_PIN(GPIOB, 1)
 #define ADC_CHANNEL_BATT                 LL_ADC_CHANNEL_9
 
 // ---------------------------------------------------------------------------
-// Power  [VERIFIED: PB.14 = switch, PB.12 = keep-alive — freedomtx hal.h]
+// Power  (PB.14 = switch, PB.12 = keep-alive)
 // ---------------------------------------------------------------------------
 #define PWR_SWITCH_GPIO                  GPIO_PIN(GPIOB, 14) // PB.14
 #define PWR_SWITCH_PIN_ACTIVE_HIGH                           // pressed = high (freedomtx hal.h:212)
 #define PWR_ON_GPIO                      GPIO_PIN(GPIOB, 12) // PB.12
 
 // ---------------------------------------------------------------------------
-// Charger state  [VERIFIED: PD.10 = state, PD.11 = fault — freedomtx hal.h RADIO_TANGO]
+// Charger state  (PD.10 = state, PD.11 = fault)
 // Active low: GPIO low = charging / fault.
 // ---------------------------------------------------------------------------
 #define CHARGER_STATE_GPIO               GPIO_PIN(GPIOD, 10) // PD.10
@@ -79,7 +78,7 @@
 #define USB_CHARGER_GPIO                 CHARGER_STATE_GPIO
 
 // ---------------------------------------------------------------------------
-// LED Strip — WS2812 RGB  [VERIFIED: PB.11 / TIM2_CH4 / DMA1_Stream6 — freedomtx hal.h LED section]
+// LED Strip — WS2812 RGB  (PB.11 / TIM2_CH4 / DMA1_Stream6)
 // ---------------------------------------------------------------------------
 #ifndef RGBLEDS
   #define RGBLEDS
@@ -115,7 +114,7 @@
 #define INTMODULE_BOOTCMD_DEFAULT        0
 
 // ---------------------------------------------------------------------------
-// External Module  [VERIFIED: PE.5 = PWR, PC.6/PC.7 = USART6, TIM8, DMA2]
+// External Module  (PE.5 = PWR, PC.6/PC.7 = USART6, TIM8, DMA2)
 // freedomtx hal.h EXTMODULE_* section (RADIO_TANGO).
 // ---------------------------------------------------------------------------
 #define EXTMODULE_PWR_GPIO               GPIO_PIN(GPIOE, 5)  // PE.05
@@ -137,7 +136,7 @@
 #define EXTMODULE_TIMER_IRQn             TIM8_UP_TIM13_IRQn
 // crossfire_driver.cpp owns the real TIM8_UP_TIM13_IRQHandler (composite handler).
 // module_ports.cpp's EXTMODULE_TIMER_IRQHandler is renamed to this stub so the
-// linker no longer sees two definitions of TIM8_UP_TIM13_IRQHandler.
+// linker does not see two definitions of TIM8_UP_TIM13_IRQHandler.
 #define EXTMODULE_TIMER_IRQHandler       _tango2_extmodule_tim8_update_isr
 // The vector is also the Crossfire blob's TIM13 one: stopping the external module must leave it enabled
 // (FreedomTX's extmoduleStop() only disables TIM8_CC and the DMA stream).
@@ -158,14 +157,14 @@
 #define EXTMODULE_USART_RX_DMA_STREAM    LL_DMA_STREAM_1
 
 // ---------------------------------------------------------------------------
-// Crossfire DIO interrupts  [VERIFIED by disassembly of blob v6.48]
+// Crossfire DIO interrupts  (from the disassembly of blob 6.48)
 // The blob configures four rising-edge inputs itself (HAL-style pin table at
 // 0x080DDC2C): PE.10, PE.11, PE.12, PE.13 -> EXTI10..13, SYSCFG_EXTICR3/4 = PE.
 // Nothing here needs to know the lines: crossfire_driver.cpp owns
 // EXTI15_10_IRQHandler and forwards to the blob's trampoline.  Lines 10..13
 // are therefore reserved for the blob (no other EXTI10..13 users on this board).
 // ---------------------------------------------------------------------------
-// Telemetry  [VERIFIED: PD.8/PD.9 = USART3, PE.4 = DIR — freedomtx hal.h RADIO_TANGO]
+// Telemetry  (PD.8/PD.9 = USART3, PE.4 = DIR)
 // EXTI reuses the EXTI9_5 IRQ already used by the rotary encoder (PA.8).
 // This requires TELEMETRY_EXTI_REUSE_INTERRUPT_ROTARY_ENCODER.
 // ---------------------------------------------------------------------------
@@ -216,7 +215,7 @@
 #define BACKLIGHT_LEVEL_MAX              100
 
 // ---------------------------------------------------------------------------
-// LCD — SPI3, DMA1_Stream7  [VERIFIED: all pins from freedomtx hal.h LCD section]
+// LCD — SPI3, DMA1_Stream7 
 // SPI3: PB.3 = CLK, PB.5 = MOSI (AF6 = SPI3)
 // Control: PD.1 = NCS, PD.3 = RST, PD.6 = DC/A0
 // ---------------------------------------------------------------------------
@@ -250,7 +249,7 @@
 #define LCD_DEPTH                        4
 
 // ---------------------------------------------------------------------------
-// SD Card — SDIO  [VERIFIED: PC.5 = card detect, SDIO on fixed F4 pins]
+// SD Card — SDIO  (PC.5 = card detect, SDIO on fixed F4 pins)
 // freedomtx hal.h: SD_PRESENT_GPIO_PIN = GPIO_Pin_5 / GPIOC.
 // STM32F4 SDIO hardware pins: PC.8-PC.11 = D0-D3, PC.12 = CLK, PD.2 = CMD.
 // Note: PC.8-PC.12 are HARDWARE-FIXED for SDIO — do NOT use for other purposes
@@ -274,7 +273,7 @@
 #define SD_SDIO_DMA_IRQHANDLER           DMA2_Stream3_IRQHandler
 
 // ---------------------------------------------------------------------------
-// Audio — DAC on PA.4, TIM6 trigger, DMA1_Stream5  [VERIFIED — freedomtx hal.h]
+// Audio — DAC on PA.4, TIM6 trigger, DMA1_Stream5 
 // ---------------------------------------------------------------------------
 #define AUDIO_OUTPUT_GPIO                GPIO_PIN(GPIOA, 4)  // PA.04 / DAC_OUT1
 #define AUDIO_DMA                        DMA1
@@ -282,7 +281,7 @@
 #define AUDIO_DMA_Stream_IRQn            DMA1_Stream5_IRQn
 #define AUDIO_DMA_Stream_IRQHandler      DMA1_Stream5_IRQHandler
 #define AUDIO_TIMER                      TIM6
-#define AUDIO_MUTE_GPIO                  GPIO_PIN(GPIOD, 5)  // PD.05 [VERIFIED — freedomtx RADIO_TANGO AUDIO_MUTE_GPIO_PIN]
+#define AUDIO_MUTE_GPIO                  GPIO_PIN(GPIOD, 5)  // PD.05
 // No AUDIO_MUTE_DELAY / AUDIO_UNMUTE_DELAY, as in FreedomTX (tbs/hal.h does not define them):
 // the amplifier is muted as soon as a sound ends and un-muted without waiting. With 500 ms /
 // 150 ms every key or rotary beep kept the amplifier on almost permanently, and the panel
@@ -307,7 +306,7 @@
 // ---------------------------------------------------------------------------
 
 // ---------------------------------------------------------------------------
-// S.Port max baudrate  [VERIFIED: freedomtx hal.h SPORT_MAX_BAUDRATE]
+// S.Port max baudrate  (FreedomTX SPORT_MAX_BAUDRATE)
 // ---------------------------------------------------------------------------
 #define SPORT_MAX_BAUDRATE               400000
 

@@ -1,6 +1,7 @@
-# EdgeTX for TBS Tango 2
+# EdgeTX for the TBS Tango 2 and Mambo
 
-Unofficial port of [EdgeTX](https://github.com/EdgeTX/edgetx) to the **TBS Tango 2** RC transmitter.
+Unofficial port of [EdgeTX](https://github.com/EdgeTX/edgetx) to the **TBS Tango 2** and **TBS Mambo** RC transmitters.
+It is based on the [Tango 2 port by Sergio de Falco](https://github.com/SGr33n/tango2-edgetx), see `NOTICE`.
 
 ---
 
@@ -8,7 +9,7 @@ Unofficial port of [EdgeTX](https://github.com/EdgeTX/edgetx) to the **TBS Tango
 
 | Component | Details |
 |-----------|---------|
-| MCU | STM32F407xG — 168 MHz, 1MB flash, 192KB SRAM + 64KB CCM |
+| MCU | STM32F407xG — 168 MHz, 1MB flash, 192KB RAM, 64KB of it CCM |
 | Display | 128×96 4-bit OLED via SPI3 (EdgeTX GUI draws natively at 128×96, 4 bit per pixel) |
 | RF co-processor | TBS Crossfire blob in upper 256KB of flash (0x080C0000) |
 | Sticks | Hall-effect sensors — read by crossfire co-processor, not ADC |
@@ -114,7 +115,7 @@ it from the same target. Shared code is guarded by `RADIO_FAMILY_TBS`, real diff
 | Display | 128×96 4-bit OLED | 128×64 monochrome LCD with backlight |
 | Internal module | Crossfire | Tracer |
 | Pots | none | 2 |
-| Trims | by the roller | keys on two resistor ladders |
+| Trims | by the roller | keys on a resistor ladder |
 | Switches | SA-SF | SA-SF, SA-SD with 3 positions |
 | RGB LED | yes | no |
 
@@ -162,9 +163,7 @@ and communicates via a shared struct at CCM base (0x10000000).
 
 ## Current Status
 
-Runs on the real radio since 2026-10-30.
-
-### Verified on the radio (up to build 97, 2026-11-02)
+### Seen working on a Tango 2 by the author of the port, with builds before the merge with the Mambo work
 
 - Display 128×96 4 bit, rotary encoder and keys, SD card, audio, haptic, status LED, battery voltage
 - Hall sticks (through the blob) with a 9-point calibration page, rotary trims
@@ -174,15 +173,16 @@ Runs on the real radio since 2026-10-30.
   (blob) and writes the receiver packs to `/CROSSFIRE/OTA/`
 - Charging LED, RTC (set by hand in Radio Setup)
 
-### Built, not yet tried
+### Compiled and tested on a computer only
 
-- Build 98 (SD file kept open, startup wait for the blob, numbered logs) and build 99 (service task
-  without sleep, detailed SD timings in the log).
+- The TBS Mambo
+- On the Tango 2: the later changes to the module bay, the internal RF at start-up, the flash backup, and the blob's
+  interrupt and SysTick handling
 
-### Not done / out of scope
+### Out of scope
 
-- Updating the radio's own firmware from TBS Agent (stage C), the TBS Mambo, the ESP32
-  WiFi module (runs by itself, own web page), the EdgeTX bootloader (would overwrite the TBS one).
+- Updating the radio's own firmware from TBS Agent, the ESP32 WiFi module (runs by itself, own web page), the EdgeTX
+  bootloader (would overwrite the TBS one).
 
 ---
 

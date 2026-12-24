@@ -405,7 +405,7 @@ void crossfireInjectSticks(void)
   // those slots. sticks[0..3] are signed int16 from the blob. Same method as the FlySky
   // gimbal driver (flysky_gimbal_driver.cpp): a fixed offset only, no scaling; the span and
   // centre of each axis are measured per radio by Radio Setup -> Hardware -> Calibration.
-  // Measured on the radio (STICKS.CSV, 2026-10-30): about +-10800 at the end stops, so the
+  // Measured on a Tango 2: about +-10800 at the end stops, so the
   // offset must be > 11400 to stay positive (FlySky uses 4096 because its range is +-2048).
   uint16_t* adcVals = getAnalogValues();
   for (uint8_t i = 0; i < MAX_STICKS; i++) {
@@ -693,7 +693,7 @@ void crossfireSdService(void)
 // blob has one reader only: crossfireServiceLoop() in the menus task. That loop does not run while the menus task sits in a
 // blocking dialog, for instance pwrCheck() waiting for the "model still powered" confirmation at power-off (2 s of key
 // press plus the dialog): crsf_tx fills up, the blob blocks, the sticks freeze and EEPROM_SAVE / POWER_OFF time out at
-// shutdown (seen in the log of 2026-11-10). Nobody would read that telemetry, so after 200 ms without the menus loop it is
+// shutdown (seen on a Tango 2). Nobody would read that telemetry, so after 200 ms without the menus loop it is
 // dropped from here. SD requests and the USB Agent bridge keep their own path (_xf_deliver).
 static volatile uint32_t _menusAlive10;             // get_tmr10ms() at the last crossfireServiceLoop(), 0 = never
 

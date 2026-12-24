@@ -22,7 +22,7 @@
  *            (receiver updates are in /CROSSFIRE/OTA/).
  *
  * As FreedomTX, the file chosen by OPEN stays open until CLOSE (or the next OPEN), and sequential READ/WRITE requests
- * only read or write: no open/seek/close per 44-byte request (that cost ~9 ms each in build 97, ~100 s to verify a
+ * only read or write: no open/seek/close per 44-byte request (that costs ~9 ms each, ~100 s to verify a
  * receiver file). A request for an earlier address re-opens the file, a later one seeks.
  * Differences from FreedomTX, on purpose:
  *  - only files under /CROSSFIRE/ are reachable (the blob keeps its EEPROM.bin backup there);

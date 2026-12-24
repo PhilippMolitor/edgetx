@@ -57,7 +57,7 @@ add_definitions(-DSTM32F407xx)
 add_definitions(-DPWR_BUTTON_${PWR_BUTTON})
 add_definitions(-DSOFTWARE_VOLUME)
 add_definitions(-DBATT_CRITICAL_SHUTDOWN)
-# MANUFACTURER_TBS and LCD_HORIZONTAL/VERTICAL_INVERT now come from hw_defs/tango2.json (identity, display)
+# MANUFACTURER_TBS and LCD_HORIZONTAL/VERTICAL_INVERT come from hw_defs/*.json (identity, display)
 add_definitions(-DEEPROM_VARIANT=0x8000)
 
 
@@ -75,7 +75,7 @@ else()
   add_definitions(-DUSE_ROTARY_TRIMS)
 endif()
 
-# Third USB mode "USB Serial (VCP)" always on (owner's decision, 2026-11-01). Forced so that a stale
+# Third USB mode "USB Serial (VCP)" always on. Forced so that a stale
 # or explicit -DUSB_SERIAL=OFF in the CMake cache cannot drop it. Windows needs the usbser driver.
 set(USB_SERIAL ON CACHE BOOL "Enable USB serial (CDC)" FORCE)
 
@@ -99,7 +99,7 @@ endif()
 add_definitions(-DRADIO_HAVE_NO_TRAINER)
 add_definitions(-DHARDWARE_EXTERNAL_MODULE)
 
-# No model bitmap. Needed (checked 2026-11-02): LEN_BITMAP_NAME is 0 on 128-pixel LCDs, so ModelHeader has no
+# No model bitmap. Needed: LEN_BITMAP_NAME is 0 on 128-pixel LCDs, so ModelHeader has no
 # bitmap field, but our 4-bit GUI engine makes LCD_DEPTH > 1 and the bitmap code would be built without it.
 add_definitions(-DMODEL_HAVE_NO_BITMAP)
 

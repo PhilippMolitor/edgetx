@@ -12,7 +12,7 @@
  * The log of the session in progress is always /LOGS/Tango2.log. At the first write of a boot the file left by
  * the previous session is renamed /LOGS/Tango2_YYYYMMDD_HHMMSS.log (date and time of its last write, so the names
  * sort by age) and a new /LOGS/Tango2.log is started; a file that passes 512 KB is rotated the same way. Only the
- * last 40 rotated files are kept (older ones, and the numbered TANGO2_NNNN.LOG of earlier builds, go first).
+ * last 40 rotated files are kept (the oldest go first).
  */
 
 #if defined(TANGO2_LOG) && !defined(BOOT) && !defined(SIMU)
@@ -31,7 +31,7 @@
 
 #define LOG_DIR       "/LOGS"          // EdgeTX's own folder (its data logs are NAME-date-time.csv)
 #define LOG_PATH      LOG_DIR "/Tango2.log"   // the session in progress (long file names are on)
-#define LOG_PREFIX    "Tango2_"        // rotated: Tango2_20261103_062231.log; earlier builds: TANGO2_20261103_062231.LOG, TANGO2_0007.LOG
+#define LOG_PREFIX    "Tango2_"        // rotated: Tango2_YYYYMMDD_HHMMSS.log
 #define LOG_SUFFIX    ".log"
 #define LOG_KEEP      40u              // rotated files kept, the oldest ones are deleted
 #define LOG_PRUNE_MAX 16u              // deletions per pass (bounds the time at boot)
@@ -113,7 +113,7 @@ void tango2LogFile(const char* path)
                   (info.ftime >> 5) & 0x3F, (info.ftime & 0x1F) * 2);
 }
 
-// Is `name` a rotated log, Tango2_YYYYMMDD_HHMMSS[_n].log (or the same in capitals), or one of the numbered TANGO2_NNNN.LOG of earlier builds?
+// Is `name` a rotated log, Tango2_YYYYMMDD_HHMMSS[_n].log (or the same in capitals)?
 static bool isRotatedLog(const char* name)
 {
   const size_t pl = strlen(LOG_PREFIX), sl = strlen(LOG_SUFFIX), len = strlen(name);
@@ -127,7 +127,7 @@ static bool isRotatedLog(const char* name)
   return true;
 }
 
-// Keep the newest LOG_KEEP rotated files: names sort by age (the numbered ones of earlier builds first).
+// Keep the newest LOG_KEEP rotated files: names sort by age.
 static void pruneLogs()
 {
   for (uint32_t pass = 0; pass < LOG_PRUNE_MAX; pass++) {
