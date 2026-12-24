@@ -215,7 +215,7 @@
 #define BACKLIGHT_LEVEL_MAX              100
 
 // ---------------------------------------------------------------------------
-// LCD — SPI3, DMA1_Stream7 
+// LCD — SPI3, DMA1_Stream7
 // SPI3: PB.3 = CLK, PB.5 = MOSI (AF6 = SPI3)
 // Control: PD.1 = NCS, PD.3 = RST, PD.6 = DC/A0
 // ---------------------------------------------------------------------------
@@ -273,7 +273,7 @@
 #define SD_SDIO_DMA_IRQHANDLER           DMA2_Stream3_IRQHandler
 
 // ---------------------------------------------------------------------------
-// Audio — DAC on PA.4, TIM6 trigger, DMA1_Stream5 
+// Audio — DAC on PA.4, TIM6 trigger, DMA1_Stream5
 // ---------------------------------------------------------------------------
 #define AUDIO_OUTPUT_GPIO                GPIO_PIN(GPIOA, 4)  // PA.04 / DAC_OUT1
 #define AUDIO_DMA                        DMA1
