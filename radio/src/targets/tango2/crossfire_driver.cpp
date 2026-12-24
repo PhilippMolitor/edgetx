@@ -31,6 +31,16 @@
  *   .bss   0x20018130-0x2001C6BC  (~17.9 KB)
  *   stack  grows down from 0x20020000
  * EdgeTX heap must not exceed 0x20015000 — enforced in the linker script.
+ *
+ * TBS Mambo: the same driver hosts the Mambo's internal Tracer firmware. FreedomTX (targets/tbs, io/crsf)
+ * uses one code path for both radios: same addresses, same shared block, same API 0x103, same three
+ * interrupts. The points where the Tracer firmware is known to behave differently from the Tango 2's
+ * Crossfire firmware come from Leo H2K's Mambo port, which runs on a Mambo with Tracer 6.17 and 6.48
+ * (https://github.com/LeoH2K/edgetx-mambo, MAMBO_EDGETX_PORT.md); they are marked "Mambo" below:
+ *   - Tracer 6.17 calls the clear-flag trampoline from its DIO interrupt handler (crsf_clear_flag);
+ *   - Tracer 6.17 reprograms SysTick through its HAL (SysTick_Handler below);
+ *   - Tracer 6.17 only reports live sticks once one of channels 5-8 has left centre (crossfireUpdateChannels).
+ * None of this has been run on a Mambo with this driver.
  */
 
 #include "stm32_hal_ll.h"
@@ -108,6 +118,52 @@ static EventGroupHandle_t _event_group;
 static uint32_t _trampoline[TRAMPOLINE_INDEX_COUNT] __CCMRAM;
 
 // ---------------------------------------------------------------------------
+// SysTick guard.
+//
+// Mambo: Tracer 6.17 runs the STM32 HAL start-up (HAL_Init, HAL_RCC_ClockConfig), which calls HAL_InitTick:
+// SysTick gets interrupt priority 0 and a reload value computed from the blob's own clock variable (found by
+// Leo H2K, see the header). FreeRTOS needs its tick at the lowest priority: at priority 0 the tick handler
+// preempts the kernel's own critical sections and the interrupt-safe API calls of other handlers. Tracer 6.48
+// no longer does this, and the Tango 2 firmware has not been seen to; the check costs two compares per tick.
+//
+// _xf_systick_repair() puts back what FreeRTOS programmed (captured in crossfireTaskStart()). SysTick_Handler
+// runs it first: if SysTick had been changed, the tick is pended again and taken at the right priority instead
+// of being handled at the wrong one. The wait trampoline runs it too, so the repair normally happens before a
+// tick fires at all (the blob calls that trampoline all the time).
+// A stopped SysTick is left alone: boardOff() stops it on purpose.
+// ---------------------------------------------------------------------------
+#if defined(TBS_BLOB_SYSTICK_GUARD)
+#define XF_SYSTICK_PRIO_INDEX  11   // SCB->SHP[] entry of SysTick (exception 15)
+static uint32_t _xf_systick_load;   // SysTick->LOAD as set by FreeRTOS, 0 = not captured yet
+static uint8_t  _xf_systick_prio;   // SysTick priority byte as set by FreeRTOS
+[[maybe_unused]] static uint32_t _xf_systick_repairs;
+
+static inline bool _xf_systick_repair(void)
+{
+  if (!_xf_systick_load) return false;
+  if (SCB->SHP[XF_SYSTICK_PRIO_INDEX] == _xf_systick_prio && SysTick->LOAD == _xf_systick_load) return false;
+  SCB->SHP[XF_SYSTICK_PRIO_INDEX] = _xf_systick_prio;
+  SysTick->LOAD = _xf_systick_load;
+  SysTick->VAL = 0;                 // restart the period with the right reload value
+  _xf_systick_repairs++;
+  return true;
+}
+
+extern "C" void xPortSysTickHandler(void);
+
+extern "C" void SysTick_Handler(void)
+{
+  if (_xf_systick_repair()) {
+    SCB->ICSR = SCB_ICSR_PENDSTSET_Msk;   // take this tick again, at the restored priority
+    return;
+  }
+  xPortSysTickHandler();
+}
+#else
+static inline bool _xf_systick_repair(void) { return false; }
+#endif
+
+// ---------------------------------------------------------------------------
 // CoOS-compatible wrappers (called by the crossfire blob via trampoline).
 //
 // CoWaitForSingleFlag(OS_FlagID id, U32 timeTick, StatusType *perr)
@@ -120,6 +176,8 @@ static uint32_t _trampoline[TRAMPOLINE_INDEX_COUNT] __CCMRAM;
 static uint32_t __attribute__((used))
 crsf_wait_flag(uint8_t flag_id, uint32_t ticks)
 {
+  _xf_systick_repair();
+
   // CoOS: timeout==0 means wait forever; FreeRTOS: 0 ticks returns immediately.
   if (ticks == 0) ticks = portMAX_DELAY;
 
@@ -142,6 +200,18 @@ crsf_wait_flag(uint8_t flag_id, uint32_t ticks)
 static uint32_t __attribute__((used))
 crsf_clear_flag(uint8_t flag_id)
 {
+  if (xPortIsInsideInterrupt()) {
+    // Mambo: Tracer 6.17 calls this from its DIO interrupt handler (found by Leo H2K: the task-level calls below
+    // enter a critical section, which FreeRTOS asserts on inside an interrupt, with interrupts masked for good).
+    // The Tango 2 firmware has not been seen to do it, so this branch does not change the Tango 2.
+    //  - Flag 0 (XF_TASK_FLAG): nothing to do. The blob's handlers that can get here are called from
+    //    EXTI15_10_IRQHandler and TIM8_UP_TIM13_IRQHandler, which raise this flag right after the blob's
+    //    handler returns (as FreedomTX does), so a clear here would be undone at once.
+    //  - Other flags: cleared through the timer task, the only interrupt-safe way FreeRTOS offers.
+    if (flag_id != 0 && flag_id < TASK_FLAG_MAX && _event_group)
+      xEventGroupClearBitsFromISR(_event_group, (1u << flag_id));
+    return 0u;
+  }
   if (flag_id == 0) {
     // ulTaskNotifyTake(pdTRUE) already cleared the value on exit; this handles
     // the timeout case where the blob clears without having consumed the signal.
@@ -269,6 +339,12 @@ void crossfireTaskStart(void)
   if (!crossfireIsPresent())
     return;
 
+#if defined(TBS_BLOB_SYSTICK_GUARD)
+  // The scheduler runs, so SysTick is as FreeRTOS wants it: remember that for the guard.
+  _xf_systick_prio = SCB->SHP[XF_SYSTICK_PRIO_INDEX];
+  _xf_systick_load = SysTick->LOAD;
+#endif
+
   crossfireSharedData.rtosApiVersion = RTOS_API_VERSION;
   // No RF until EdgeTX starts the internal module (pulsesStart() -> INTERNAL_MODULE_ON()), as on every
   // other radio: the blob starts seconds before the mixer does, and until then channels[] is all zero
@@ -354,6 +430,16 @@ void crossfireUpdateChannels(void)
   extern int16_t channelOutputs[];
   for (uint8_t i = 0; i < CROSSFIRE_CHANNELS_COUNT; i++)
     crossfireSharedData.channels[i] = channelOutputs[i];
+
+#if defined(RADIO_MAMBO)
+  // Mambo: Tracer 6.17 marks its sticks as "live" only once one of channels 5-8 differs from centre, and the
+  // receiver appears to hold back its channel output until then (Leo H2K: link up, 100 % LQ, no RC frames with
+  // a model that mixes the four sticks only; the receiver side is his inference). FreedomTX never meets this:
+  // its default model puts switches on channels 5 and up. His fix, repeated here: when channels 5-8 are all
+  // exactly at centre, channel 5 goes out one count off centre (1 of 1024, about 0.1 %).
+  if (channelOutputs[4] == 0 && channelOutputs[5] == 0 && channelOutputs[6] == 0 && channelOutputs[7] == 0)
+    crossfireSharedData.channels[4] = 1;
+#endif
 
   crossfireInjectSticks();
 
@@ -827,9 +913,23 @@ static void _crossfire_clamp_nvic_priorities(void)
   }
 }
 
+// stick_state, gim_select and mixer_schedule are bit fields of one byte, which the blob also writes, from its
+// task and (per Leo H2K's reading of the Tracer firmware) from its interrupt handlers. A host write is a
+// read-modify-write of that byte, so it is done with those masked: otherwise a blob write landing in between
+// is lost. The blob's interrupts (priorities 13 and 14) are below the FreeRTOS syscall ceiling.
 uint8_t crossfireGetStickState(void) { return crossfireSharedData.stick_state; }
-void crossfireSetStickState(uint8_t state) { crossfireSharedData.stick_state = state; }
-void crossfireSetGimSelect(uint8_t gimbal) { crossfireSharedData.gim_select = gimbal; }
+void crossfireSetStickState(uint8_t state)
+{
+  taskENTER_CRITICAL();
+  crossfireSharedData.stick_state = state;
+  taskEXIT_CRITICAL();
+}
+void crossfireSetGimSelect(uint8_t gimbal)
+{
+  taskENTER_CRITICAL();
+  crossfireSharedData.gim_select = gimbal;
+  taskEXIT_CRITICAL();
+}
 void crossfireSetRfOff(bool off)
 {
   if (!_xf_task_id._rtos_handle) return;   // the blob is not running: nothing to switch
@@ -970,8 +1070,11 @@ void crossfireServiceLoop(void)
   // mixer_schedule: blob signals it's ready for new channel data.
   // The EdgeTX mixer scheduler runs on its own (period set by the CRSF module
   // code / blob timing sync, 4 ms by default); just clear the flag.
-  if (isMixerScheduled())
+  if (isMixerScheduled()) {
+    taskENTER_CRITICAL();
     clearMixerScheduled();
+    taskEXIT_CRITICAL();
+  }
 }
 
 void crossfireWaitReady(uint32_t timeout10ms)
