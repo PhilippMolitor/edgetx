@@ -254,7 +254,7 @@
 // freedomtx hal.h: SD_PRESENT_GPIO_PIN = GPIO_Pin_5 / GPIOC.
 // STM32F4 SDIO hardware pins: PC.8-PC.11 = D0-D3, PC.12 = CLK, PD.2 = CMD.
 // Note: PC.8-PC.12 are HARDWARE-FIXED for SDIO — do NOT use for other purposes
-// (trainer pins must NOT be assigned here; -DRADIO_HAVE_NO_TRAINER required).
+// (trainer pins must NOT be assigned here).
 // SDIO_CK = SDIOCLK(48MHz) / (CLKDIV + 2).
 // ---------------------------------------------------------------------------
 // SD_PRESENT_GPIO (PC.05 card detect) is deliberately NOT defined: the card is internal and
@@ -302,8 +302,6 @@
 // ---------------------------------------------------------------------------
 // No trainer physical connector on Tango 2.
 // IMPORTANT: PC.8-PC.12 are STM32F4 SDIO hardware pins — never use for trainer.
-// FreedomTX CMakeLists: set(HAVE_NO_TRAINER NO) but -DRADIO_HAVE_NO_TRAINER.
-// Trainer via module bay (USART6 RX = PC.7) is possible but not implemented.
 // ---------------------------------------------------------------------------
 
 // ---------------------------------------------------------------------------

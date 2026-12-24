@@ -95,7 +95,6 @@
 #if defined(RADIO_FAMILY_TBS) && !defined(SIMU) && !defined(BOOT)
 #include "crossfire_driver.h"
 #include "crossfire_sd.h"
-#include "tango2_log.h"
 #endif
 
 RadioData  g_eeGeneral;
@@ -1332,9 +1331,6 @@ void edgeTxClose(uint8_t shutdown)
     // USB storage: the internal Crossfire stops transmitting (FreedomTX stops the blob, TBS's EdgeTX port
     // suspends it): less current from the USB port and less CPU taken from the SD transfers.
     crossfireSetRfOff(true);
-    T2LOG("usb storage: enter (RF off)");
-    T2LOG_TIME("usb storage enter");
-    tango2LogFlush(true);
   }
 #endif
 
@@ -1412,8 +1408,6 @@ void edgeTxResume()
 #if defined(RADIO_FAMILY_TBS) && !defined(SIMU)
   crossfireSdResume();   // the card is back
   crossfireSetRfOff(g_model.moduleData[INTERNAL_MODULE].type != MODULE_TYPE_CROSSFIRE);
-  T2LOG("usb storage: exit (RF follows the model)");
-  T2LOG_TIME("usb storage exit");
 #endif
 }
 
@@ -1730,9 +1724,6 @@ void edgeTxInit()
     if (!sdMounted())
       sdInit();
 #if defined(RADIO_FAMILY_TBS) && !defined(SIMU) && !defined(BOOT)
-    T2LOG("edgeTxInit: sd mounted %d", (int)sdMounted());
-#endif
-#if defined(RADIO_FAMILY_TBS) && !defined(SIMU) && !defined(BOOT)
     crossfireSdSetReady();   // from here the service task answers the blob's SD requests
 #endif
 
@@ -1783,9 +1774,6 @@ void edgeTxInit()
 #else
   storageReadAll();
 #endif
-#if defined(RADIO_FAMILY_TBS) && !defined(SIMU) && !defined(BOOT)
-  T2LOG("edgeTxInit: model loaded '%.*s'", (int)LEN_MODEL_NAME, g_model.header.name);
-#endif
 
 #if defined(GUI) && !defined(COLORLCD) && defined(STARTUP_ANIMATION)
   // Re-apply in case the early radio settings read failed
@@ -1833,9 +1821,6 @@ void edgeTxInit()
       waitSplash();
     }
 #endif // defined(GUI)
-#if defined(RADIO_FAMILY_TBS) && !defined(SIMU) && !defined(BOOT)
-    T2LOG("edgeTxInit: splash done");
-#endif
 
 #if defined(COLORLCD)
     LayoutFactory::loadCustomScreens();
@@ -1869,9 +1854,6 @@ void edgeTxInit()
 #endif // defined(COLORLCD)
     }
     else if (!(startOptions & OPENTX_START_NO_CHECKS)) {
-#if defined(RADIO_FAMILY_TBS) && !defined(SIMU) && !defined(BOOT)
-      T2LOG("edgeTxInit: startup checks begin");
-#endif
       checkAlarm();
       checkAll(true);
       PLAY_MODEL_NAME();
@@ -1890,10 +1872,6 @@ void edgeTxInit()
 #endif
 
   resetBacklightTimeout();
-
-#if defined(RADIO_FAMILY_TBS) && !defined(SIMU) && !defined(BOOT)
-  T2LOG("edgeTxInit: done");
-#endif
 
   LED_ERROR_END();
 

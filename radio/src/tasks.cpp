@@ -46,7 +46,6 @@
 
 #if defined(RADIO_FAMILY_TBS)
 #include "targets/tango2/crossfire_driver.h"
-#include "targets/tango2/tango2_log.h"
 #endif
 
 task_handle_t menusTaskId;
@@ -128,7 +127,6 @@ static void menusTask()
   // edgeTxClose() unmounts the SD card, and the blob saves its configuration through it
   // (FreedomTX does this before closing too).
   crossfireSaveConfig();
-  tango2LogFlush(true);
 #endif
 
 #if !defined(PWR_BUTTON_MANAGED)

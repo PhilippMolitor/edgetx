@@ -61,6 +61,9 @@ void boardBLInit() { rotaryEncoderInit(); }
 #include "keys.h"
 #include "lcd.h"
 #include "myeeprom.h"
+#if defined(TANGO2_LOG)
+#include "sdcard.h"
+#endif
 #include "status_led.h"
 #include "tasks/mixer_task.h"
 #endif

@@ -79,6 +79,16 @@
 #include "hal/watchdog_driver.h"
 #include "telemetry/telemetry.h"
 
+#if defined(TANGO2_LOG)
+#if defined(LUA)
+#include "lua/lua_api.h"
+#endif
+#include "pulses/pulses.h"
+// Only declared in edgetx.h, which hardware code does not include
+extern uint8_t g_vbat100mV;
+extern uint32_t availableMemory();
+#endif
+
 // crsfFlag is written by the host and by the blob (it clears EEPROM_SAVE and
 // POWER_OFF, sets SHOW_BOOTLOADER_ICON...). A host write is a read-modify-write
 // of the whole word: the blob's task has the highest priority and can run in
@@ -1339,6 +1349,7 @@ void crossfireSaveConfig(void)
         "%d)",
         (int)getSelectedUsbMode(), (int)sdMounted(), (int)crossfireSdReady());
   }
+  tango2LogFlush(true);  // the SD card is about to be unmounted
 }
 
 // Stop the blob task at shutdown, so it cannot touch the LED again.  ISRs keep

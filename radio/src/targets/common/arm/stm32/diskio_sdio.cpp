@@ -42,9 +42,6 @@
 
 // #include "delays_driver.h"
 #include "debug.h"
-#if defined(RADIO_FAMILY_TBS)
-#include "tango2_log.h"
-#endif
 
 #include <string.h>
 
@@ -650,7 +647,6 @@ DRESULT sdio_ioctl(BYTE lun, BYTE ctrl, void *buff)
 // retries the request.
 static void sdio_recover()
 {
-  T2LOG("sdio: error, recovering (abort, then re-init if needed)");
   HAL_SD_Abort(&sdio);
   uint32_t t = HAL_GetTick();
   while (HAL_GetTick() - t < 200) {
