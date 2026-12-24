@@ -101,9 +101,10 @@
 // ---------------------------------------------------------------------------
 // Internal Module — CRSF (TBS Crossfire co-processor)
 // The crossfire RF co-processor is driven entirely via CrossfireSharedData in
-// CCM RAM. INTMODULE_PWR_GPIO (PC.0 = CROSSFIRE_STATE) enables RF when high;
-// it is driven by INTERNAL_MODULE_ON/OFF() and initialised low at boot.
-// INTMODULE_BOOTCMD_GPIO is the same pin: setting it low at boot is correct.
+// CCM RAM. PC.0 (CROSSFIRE_STATE) is only initialised low at boot, through
+// INTMODULE_PWR_GPIO / INTMODULE_BOOTCMD_GPIO in pwr_driver.cpp; afterwards the
+// RF firmware drives it. INTERNAL_MODULE_ON/OFF() do not touch the pin: they
+// set CRSF_FLAG_RF_OFF in shared memory (board.h).
 // There is no host UART to the co-processor: the internal module "serial port"
 // is virtual and backed by the crsf_tx / crsf_rx FIFOs in shared memory
 // (CrossfireSharedSerialDriver in crossfire_driver.cpp).

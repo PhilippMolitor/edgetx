@@ -3,7 +3,6 @@
 # (targets/mambo/hal.h), the display and the trims.
 option(DISK_CACHE "Enable SD card disk cache" OFF)
 option(SHUTDOWN_CONFIRMATION "Shutdown confirmation" OFF)
-option(LCD_DUAL_BUFFER "Dual LCD Buffer" OFF)
 
 option(PXX1 "PXX1 protocol support" OFF)
 option(PXX2 "PXX2 protocol support" OFF)
@@ -56,13 +55,7 @@ add_definitions(-DSTM32F407xx)
 # Hardware feature flags (mirrors FreedomTX tbs/CMakeLists.txt)
 add_definitions(-DPWR_BUTTON_${PWR_BUTTON})
 add_definitions(-DSOFTWARE_VOLUME)
-add_definitions(-DBATT_CRITICAL_SHUTDOWN)
 # MANUFACTURER_TBS and LCD_HORIZONTAL/VERTICAL_INVERT come from hw_defs/*.json (identity, display)
-add_definitions(-DEEPROM_VARIANT=0x8000)
-
-
-# Rotary encoder direction (verified from FreedomTX: -DENABLE_ROTARY_INVERSE)
-add_definitions(-DENABLE_ROTARY_INVERSE)
 
 # Hall-effect stick calibration (from FreedomTX: set(RADIO_CALIBRATION_HALL YES))
 add_definitions(-DRADIO_CALIBRATION_HALL)
@@ -95,8 +88,6 @@ if(TANGO2_LOG)
   add_definitions(-DTANGO2_LOG)
 endif()
 
-# No trainer physical connector (from FreedomTX: set(RADIO_HAVE_NO_TRAINER YES))
-add_definitions(-DRADIO_HAVE_NO_TRAINER)
 add_definitions(-DHARDWARE_EXTERNAL_MODULE)
 
 # No model bitmap. Needed: LEN_BITMAP_NAME is 0 on 128-pixel LCDs, so ModelHeader has no
@@ -132,7 +123,6 @@ if(PCB STREQUAL MAMBO)
 else()
   set(LCD_DRIVER lcd_driver_spi.cpp)
 endif()
-set(GVAR_SCREEN model_gvars.cpp)
 
 set(PPM_LIMITS_SYMETRICAL YES)
 set(ROTARY_ENCODER YES)
@@ -190,7 +180,6 @@ set(BOOTLOADER_SRC ${BOOTLOADER_SRC} $<TARGET_OBJECTS:board_bl>)
 add_library(board OBJECT EXCLUDE_FROM_ALL
   ${BOARD_COMMON_SRC}
   targets/common/arm/stm32/audio_dac_driver.cpp
-  targets/common/arm/stm32/delays_driver.cpp
   targets/common/arm/stm32/heartbeat_driver.cpp
   targets/common/arm/stm32/mixer_scheduler_driver.cpp
   targets/common/arm/stm32/module_timer_driver.cpp
@@ -230,17 +219,12 @@ endif()
 # PC.8-PC.11 = D0-D3, PC.12 = CLK, PD.2 = CMD.
 # These match the Tango 2 hardware (verified: SD_PRESENT = PC.5).
 add_definitions(-DSTORAGE_USE_SDIO)
-# Protect SD card config files from accidental overwrite (from FreedomTX: -DSD_CONFIG_PROTECTION)
-add_definitions(-DSD_CONFIG_PROTECTION)
 
 if(DISK_CACHE)
   set(SRC ${SRC} disk_cache.cpp)
   add_definitions(-DDISK_CACHE)
 endif()
 
-if(LCD_DUAL_BUFFER)
-  add_definitions(-DLCD_DUAL_BUFFER)
-endif()
 
 set(SRC ${SRC}
   io/frsky_firmware_update.cpp
