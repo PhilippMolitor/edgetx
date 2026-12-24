@@ -79,6 +79,37 @@
 #include "hal/watchdog_driver.h"
 #include "telemetry/telemetry.h"
 
+// crsfFlag is written by the host and by the blob (it clears EEPROM_SAVE and
+// POWER_OFF, sets SHOW_BOOTLOADER_ICON...). A host write is a read-modify-write
+// of the whole word: the blob's task has the highest priority and can run in
+// the middle of it, and its change would then be overwritten. Host writes are
+// therefore done with the scheduler and the blob's interrupts held off (a
+// critical section is not allowed before the scheduler runs or inside an
+// interrupt: there the write is done as it is).
+static void xfFlagSet(crsf_flag_index_t flag)
+{
+  if (xTaskGetSchedulerState() != taskSCHEDULER_RUNNING ||
+      xPortIsInsideInterrupt()) {
+    setCrsfFlag(flag);
+    return;
+  }
+  taskENTER_CRITICAL();
+  setCrsfFlag(flag);
+  taskEXIT_CRITICAL();
+}
+
+static void xfFlagClear(crsf_flag_index_t flag)
+{
+  if (xTaskGetSchedulerState() != taskSCHEDULER_RUNNING ||
+      xPortIsInsideInterrupt()) {
+    clearCrsfFlag(flag);
+    return;
+  }
+  taskENTER_CRITICAL();
+  clearCrsfFlag(flag);
+  taskEXIT_CRITICAL();
+}
+
 // Update screen, drawn by the GUI (gui/128x64). Declared here so that the
 // driver does not include GUI headers.
 void drawDownload(bool crossfireUpdate);
@@ -383,7 +414,7 @@ void crossfireTaskStart(void)
   // before the mixer does, and until then channels[] is all zero (every channel
   // at centre, the throttle too) while the startup checks may wait for the
   // pilot. Models without the internal Crossfire never switch it on.
-  setCrsfFlag(CRSF_FLAG_RF_OFF);
+  xfFlagSet(CRSF_FLAG_RF_OFF);
 
   // Build trampoline table.
   memset(_trampoline, 0, sizeof(_trampoline));
@@ -1024,9 +1055,9 @@ void crossfireSetRfOff(bool off)
   if (!_xf_task_id._rtos_handle)
     return;  // the blob is not running: nothing to switch
   if (off)
-    setCrsfFlag(CRSF_FLAG_RF_OFF);
+    xfFlagSet(CRSF_FLAG_RF_OFF);
   else
-    clearCrsfFlag(CRSF_FLAG_RF_OFF);
+    xfFlagClear(CRSF_FLAG_RF_OFF);
 }
 #if defined(TANGO2_LOG)
 static void crossfireLogBlobState(const char* what);
@@ -1283,7 +1314,7 @@ void crossfireSaveConfig(void)
     // while waiting. It clears the flag when done (static analysis: it reads it
     // in its main loop at 0x080C0D20, saves, clears at 0x080C4674/4822).  Up to
     // 1 s, as FreedomTX (a save takes ~0.2 s).
-    setCrsfFlag(CRSF_FLAG_EEPROM_SAVE);
+    xfFlagSet(CRSF_FLAG_EEPROM_SAVE);
     TickType_t start = xTaskGetTickCount();
     T2LOG("save config: EEPROM_SAVE set");
     crossfireLogBlobState("save config before");
@@ -1334,7 +1365,7 @@ void crossfireShutdown(void)
 
   if (isCrsfFlag(CRSF_FLAG_RF_OFF))
     return;  // RF already off, nothing to wait for
-  setCrsfFlag(CRSF_FLAG_POWER_OFF);
+  xfFlagSet(CRSF_FLAG_POWER_OFF);
   TickType_t offStart = xTaskGetTickCount();
   while (isCrsfFlag(CRSF_FLAG_POWER_OFF) &&
          (xTaskGetTickCount() - offStart) < pdMS_TO_TICKS(2000)) {
