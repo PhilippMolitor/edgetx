@@ -252,14 +252,10 @@
     "status_leds": true,
     "status_led_rgb_strip": true
   },
-  "custom_switches": {
-    "rgb_led": 0,
-    "groups": 0
-  },
   "hardware": {
-    "has_audio_mute": 1,
-    "has_ext_module_support": 1,
-    "has_int_module_support": 1,
+    "has_audio_mute": true,
+    "has_ext_module_support": true,
+    "has_int_module_support": true,
     "sport_max_baudrate": 400000,
     "cpu": "STM32F407xG",
     "cpu_type": "STM32F4"
